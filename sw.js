@@ -1,0 +1,10 @@
+/* BAPU offline copy. Version d2b80e8f. Keeps only the site's own files on the phone. */
+const C = "bapu-d2b80e8f", FILES = ["./", "index.html", "zxing.min.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "preview.png"];
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); });
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  /* page: try the newest copy first, fall back to the saved one when offline */
+  if (e.request.mode === "navigate") { e.respondWith(fetch(e.request).then(r => { const k = r.clone(); caches.open(C).then(c => c.put("index.html", k)); return r; }).catch(() => caches.match("index.html"))); return; }
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+});
