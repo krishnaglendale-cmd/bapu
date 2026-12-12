@@ -90,6 +90,11 @@ label.big{display:block;font-weight:700;font-size:1.05rem;margin-bottom:6px}
 .step input{width:100%;min-height:60px;text-align:center;font:inherit;font-size:1.8rem;font-weight:800;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
 .unit{font-size:.85rem;color:var(--soft);margin-top:4px}
 .pi{margin-top:12px;font-size:.95rem;color:var(--soft)}.pi label{display:block;margin-bottom:4px}.piin{width:7rem;min-height:48px;text-align:center;font:inherit;font-size:1.2rem;font-weight:800;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.howbtn{display:block;margin:12px 0 0 auto;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--green);background:var(--bg);color:var(--green);font:inherit;font-weight:700;cursor:pointer}
+.howto{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:16px}
+.howto[hidden]{display:none}
+.howbox{background:var(--bg);color:var(--ink);border-radius:18px;max-width:560px;width:100%;padding:20px;margin:auto 0}
+.howbox h2{margin:0 0 10px;font-size:1.4rem}.howbox ol{padding-left:1.4em;margin:0}.howbox li{margin:0 0 10px}
 .go{width:100%;min-height:60px;margin-top:14px;border-radius:14px;border:0;background:var(--green);color:var(--bg);font:inherit;font-weight:800;font-size:1.2rem;cursor:pointer}
 .result{border-radius:16px;padding:16px;margin:14px 0;border:3px solid}
 .result.green{background:var(--okbg);border-color:var(--ok)}
@@ -145,8 +150,14 @@ footer{color:var(--soft);font-size:.85rem;padding-block:20px 32px;border-top:2px
 <div class="proto"><div class="wrap" data-t="proto"></div></div>
 <div class="inapp" id="inapp" hidden><div class="wrap" data-t="inApp"></div></div>
 
+<div class="howto" id="howto" role="dialog" aria-modal="true" aria-labelledby="howTitle" hidden><div class="howbox">
+  <h2 id="howTitle" data-t="howTitle"></h2>
+  <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li><li data-t="how4"></li><li data-t="how5"></li><li data-t="how6"></li></ol>
+  <button type="button" class="go" id="howStart" data-t="howStart"></button>
+</div></div>
 <main class="wrap">
   <button type="button" id="voiceInvite" class="vinvite" data-t="voiceInvite"></button>
+  <button type="button" id="howBtn" class="howbtn" data-t="howBtn"></button>
   <nav role="tablist">
     <button role="tab" id="tab-med" aria-selected="true"><span class="ic" aria-hidden="true">💊</span><span data-t="tabMed"></span></button>
     <button role="tab" id="tab-o2" aria-selected="false"><span class="ic" aria-hidden="true">🫁</span><span data-t="tabO2"></span></button>
@@ -2604,7 +2615,8 @@ const RANK = {green:0,amber:1,hosp:2,red:3};
 const ans = {unwell:false, lung:false};
 
 const T = {
- en:{inApp:"Opened inside WhatsApp? For reading aloud and the camera, tap ⋮ at the top right and choose Open in Chrome.",
+ en:{howBtn:"❓ How to use",howTitle:"How to use BAPU",howStart:"Okay, start",how1:"💊 Medicine: type the medicine name from your strip or prescription. BAPU shows the same medicine at a lower price.",how2:"Before you change to a cheaper one, confirm with your chemist.",how3:"🫁 Oxygen check: warm your hand, put the oximeter on your finger and sit still for a minute. Then enter the oxygen number and the pulse.",how4:"Press Check my reading. BAPU tells you what to do next: rest, see a doctor today, or go to the hospital.",how5:"🔍 Check strip: take a photo of the QR code on the strip, or type the batch number and expiry. If that batch failed a government test, BAPU tells you.",how6:"🔊 Tap the speaker to hear it read aloud. A+ makes the letters bigger. English / ಕನ್ನಡ changes the language.",
+  inApp:"Opened inside WhatsApp? For reading aloud and the camera, tap ⋮ at the top right and choose Open in Chrome.",
   rxNeed:"Needs a doctor's prescription. The chemist should not sell it without one.",
   rxTram:"Contains tramadol, a controlled medicine. Buy it only at a chemist shop, with a doctor's prescription.",
   pgHigh:"The usual dose is 75 mg. Higher strengths are only for cancer pain, on a doctor's advice.",
@@ -2699,7 +2711,8 @@ const T = {
   noKnVoice:"This phone has no Kannada voice installed, so nothing was read aloud.",noVoice:"This phone cannot read aloud.",
   privacy:"Nothing you type here is saved or sent anywhere. Close the page and it is gone.",noads:"BAPU shows no medicine advertising. No company paid to appear here.",
   knDraft:"Kannada: the 108 line, the doctor-today line, the symptom question, the warm-hand tip and the medicine line are in Dr Krish's approved wording (4 Dec 2026). The rest is an everyday Kannada draft, still to be checked, including the hospital-within-hours line and the new price-chart labels."},
- kn:{inApp:"WhatsApp ಒಳಗೆ ತೆಗೆದಿದ್ದೀರಾ? ಓದಿ ಹೇಳೋಕೆ ಮತ್ತು ಕ್ಯಾಮೆರಾಕ್ಕೆ, ಮೇಲೆ ಬಲಗಡೆ ⋮ ಒತ್ತಿ, Open in Chrome ಆರಿಸಿ.",
+ kn:{howBtn:"❓ ಹೇಗೆ ಉಪಯೋಗಿಸೋದು",howTitle:"BAPU ಹೇಗೆ ಉಪಯೋಗಿಸೋದು",howStart:"ಸರಿ, ಶುರು ಮಾಡೋಣ",how1:"💊 ಮೆಡಿಸಿನ್: ನಿಮ್ಮ ಸ್ಟ್ರಿಪ್ ಅಥವಾ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್‌ನಲ್ಲಿರೋ ಮೆಡಿಸಿನ್ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ. ಇದೇ ಮೆಡಿಸಿನ್ ಕಡಿಮೆ ಬೆಲೆಗೆ ಎಲ್ಲಿ ಸಿಗುತ್ತೆ ಅಂತ BAPU ತೋರಿಸುತ್ತೆ.",how2:"ಬದಲಾಯಿಸೋ ಮುಂಚೆ ನಿಮ್ಮ ಕೆಮಿಸ್ಟ್ ಹತ್ರ ಕನ್ಫರ್ಮ್ ಮಾಡ್ಕೊಳ್ಳಿ.",how3:"🫁 ಆಕ್ಸಿಜನ್ ಚೆಕ್: ಕೈ ಬೆಚ್ಚಗೆ ಮಾಡ್ಕೊಂಡು, ಆಕ್ಸಿಮೀಟರ್ ಬೆರಳಿಗೆ ಹಾಕಿ, ಒಂದು ನಿಮಿಷ ಸುಮ್ಮನೆ ಕೂತ್ಕೊಳ್ಳಿ. ಆಮೇಲೆ ಆಕ್ಸಿಜನ್ ನಂಬರ್ ಮತ್ತು ಪಲ್ಸ್ ಹಾಕಿ.",how4:"ನನ್ನ ರೀಡಿಂಗ್ ನೋಡಿ ಒತ್ತಿ. ಮುಂದೆ ಏನು ಮಾಡಬೇಕು ಅಂತ BAPU ಹೇಳುತ್ತೆ: ರೆಸ್ಟ್ ಮಾಡಿ, ಇವತ್ತೇ ಡಾಕ್ಟರ್ ನೋಡಿ, ಅಥವಾ ಹಾಸ್ಪಿಟಲ್‌ಗೆ ಹೋಗಿ.",how5:"🔍 ಸ್ಟ್ರಿಪ್ ಚೆಕ್: ಸ್ಟ್ರಿಪ್ ಮೇಲಿರೋ QR ಕೋಡ್ ಫೋಟೋ ತೆಗೆಯಿರಿ, ಅಥವಾ ಬ್ಯಾಚ್ ನಂಬರ್ ಮತ್ತು ಎಕ್ಸ್‌ಪೈರಿ ಹಾಕಿ. ಆ ಬ್ಯಾಚ್ ಗವರ್ನಮೆಂಟ್ ಟೆಸ್ಟ್‌ನಲ್ಲಿ ಫೇಲ್ ಆಗಿದ್ರೆ BAPU ಹೇಳುತ್ತೆ.",how6:"🔊 ಸ್ಪೀಕರ್ ಒತ್ತಿದ್ರೆ ಓದಿ ಹೇಳುತ್ತೆ. A+ ಒತ್ತಿದ್ರೆ ಅಕ್ಷರ ದೊಡ್ಡದಾಗುತ್ತೆ. English / ಕನ್ನಡ ಒತ್ತಿ ಭಾಷೆ ಬದಲಾಯಿಸಿ.",
+  inApp:"WhatsApp ಒಳಗೆ ತೆಗೆದಿದ್ದೀರಾ? ಓದಿ ಹೇಳೋಕೆ ಮತ್ತು ಕ್ಯಾಮೆರಾಕ್ಕೆ, ಮೇಲೆ ಬಲಗಡೆ ⋮ ಒತ್ತಿ, Open in Chrome ಆರಿಸಿ.",
   rxNeed:"ಡಾಕ್ಟರ್ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಬೇಕು. ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಇಲ್ಲದೆ ಕೆಮಿಸ್ಟ್ ಕೊಡಬಾರದು.",
   rxTram:"ಇದರಲ್ಲಿ ಟ್ರಮಡಾಲ್ ಇದೆ, ಕಂಟ್ರೋಲ್ ಇರೋ ಔಷಧಿ. ಡಾಕ್ಟರ್ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಜೊತೆ ಕೆಮಿಸ್ಟ್ ಅಂಗಡಿಯಲ್ಲಿ ಮಾತ್ರ ತಗೊಳ್ಳಿ.",
   pgHigh:"ಸಾಮಾನ್ಯ ಡೋಸ್ 75 mg. ಇದಕ್ಕಿಂತ ಜಾಸ್ತಿ ಕ್ಯಾನ್ಸರ್ ನೋವಿಗೆ ಮಾತ್ರ, ಡಾಕ್ಟರ್ ಹೇಳಿದರೆ ಮಾತ್ರ.",
@@ -3328,6 +3341,11 @@ const sayFor = k => k === "spo2" || k === "pulse" ? `${t(k + "Label")} ${$(k).va
 $("tab-med").onclick = () => show("med"); $("tab-o2").onclick = () => show("o2"); $("tab-scan").onclick = () => show("scan");
 $("lang-en").onclick = () => { lang = "en"; try{localStorage.setItem("bapu-lang","en")}catch(e){} applyLang(); if (voiceOn) readScreen(); };
 $("lang-kn").onclick = () => { lang = "kn"; try{localStorage.setItem("bapu-lang","kn")}catch(e){} applyLang(); if (voiceOn) readScreen(); };
+function showHow(){ $("howto").hidden = false; $("howStart").focus(); }
+function hideHow(){ $("howto").hidden = true; try{localStorage.setItem("bapu-howto","1")}catch(e){} $("howBtn").focus(); }
+$("howBtn").onclick = showHow; $("howStart").onclick = hideHow;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("howto").hidden) hideHow(); });
+try { if (localStorage.getItem("bapu-howto") !== "1") showHow(); } catch(e) { showHow(); }
 $("bigtext").onclick = () => { const on = document.documentElement.classList.toggle("big"); try{localStorage.setItem("bapu-big", on ? "1" : "0")}catch(e){} applyLang(); };
 
 picked = byN(2); $("q").value = nameOf(picked); renderChart();
