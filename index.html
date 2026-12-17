@@ -3833,6 +3833,8 @@ document.documentElement.classList.toggle("voice", voiceOn);
 applyLang();
 }
 </script>
+<script src="report-reader-text.js"></script>
+<script src="report-reader.js"></script>
 <script>
 /* Lets the page open without internet after the first visit. It keeps only the page's own files; nothing anyone types is stored. */
 if (/; wv\)/.test(navigator.userAgent) || !("speechSynthesis" in window)) { const b = document.getElementById("inapp"); if (b) b.hidden = false; }
