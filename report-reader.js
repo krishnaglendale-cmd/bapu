@@ -68,7 +68,7 @@ tab.addEventListener("click", function(){ openReport(true); });
 function paint(){
   $("rTabTxt").textContent = r("tab"); $("rIntro").textContent = r("intro"); $("rTip").textContent = r("tip");
   $("rKind").textContent = r("kind"); $("rConsent").textContent = r("consent"); $("rRead").textContent = r("read");
-  $("rMax").textContent = r("max"); $("rPrivacy").textContent = r("privacy"); $("rVoicePriv").textContent = VOICE_URL ? r("voicePrivacy") : "";
+  $("rMax").textContent = r("max"); $("rPrivacy").textContent = r("privacy"); $("rVoicePriv").textContent = VOICE_URL ? r("voicePrivacy") + " " + r("voicePrivacyAuto") : "";  /* 18 Dec: second sentence added, first kept as it was */
   $("rAdd").textContent = photos.length ? r("more") : r("add");
   [].forEach.call($("rKinds").children, function(b){ b.textContent = r({rx:"kRx",blood:"kBlood",xray:"kXray"}[b.dataset.k]); });
   drawThumbs(); drawFree();
@@ -129,6 +129,8 @@ $("rRead").onclick = function(){
   if (navigator.onLine === false) return msg("offline");
   if (freeLeft() <= 0) return msg("nofree");
   stopVoice(); busy = true; msg("reading2"); $("rRead").disabled = true;
+  /* 18 Dec 2026 (Krish's yes): Kavitha says the waiting line now and starts reading as soon as the first lines arrive. */
+  RVoice.prime(); autoVoice = true; RVoice.waitLine(r("reading2"), lang());
   var ac = typeof AbortController === "function" ? new AbortController() : null, timer = setTimeout(function(){ ac && ac.abort(); }, 150000);
   fetch(READER_URL, { method:"POST", headers:{"content-type":"application/json"}, signal: ac && ac.signal,
     body: JSON.stringify({ consent:true, device:deviceId(), kind:kind, lang:lang(), images:photos, stream:true }) })
@@ -145,11 +147,11 @@ $("rRead").onclick = function(){
     else { stopVoice(); msg({consent:"needTick",count:"max",photo:"photo",nofree:"nofree",busy:"busy",off:"off",slow:"slow"}[j.code] || "fail"); }
   })
   .catch(function(e){ streaming = false; stopVoice(); msg(e && e.name === "AbortError" ? "slow" : (navigator.onLine === false ? "offline" : "fail")); })
-  .then(function(){ clearTimeout(timer); busy = false; $("rRead").disabled = false; });
+  .then(function(){ clearTimeout(timer); autoVoice = false; busy = false; $("rRead").disabled = false; });
 };
 
 /* Reads the server's lines one at a time; each part is the reading so far. Ends with the "done" line. */
-var streaming = false;
+var streaming = false, autoVoice = false;
 function readLines(res){
   var rd = res.body.getReader(), dec = new TextDecoder(), buf = "", fin = {code:"fail"};
   streaming = true;
@@ -157,7 +159,7 @@ function readLines(res){
     var j; try { j = JSON.parse(line); } catch(e){ return; }
     if (j.t === "part" && j.result && j.result.readable !== false){
       draw(j.result, true);
-      if (!talking && voiceWanted()) readAloud(j.result, true); else voiceFeed(j.result, false);
+      if (!talking && (autoVoice || voiceWanted())){ autoVoice = false; readAloud(j.result, true); } else voiceFeed(j.result, false);
     }
     else if (j.t === "done") fin = j;
   }
@@ -304,7 +306,18 @@ var RVoice = (function(){
       try { el = el || new Audio(); el.src = SILENT; var u = el.play(); if (u && u.catch) u.catch(function(){}); } catch(e){}   /* lets the phone play sound after this tap */
       RVoice.more(text, l, onFail); },
     more: function(text, l, onFail){ fail = onFail; if (phoneMode || !cloud(l)){ phoneMode = true; return PhoneVoice.more(text, l, onFail); }
-      lng = l; pieces(text).forEach(function(t){ q.push({ text: t }); }); pump(); },
+      lng = l; pieces(text).forEach(function(t){ var z = q[q.length - 1];   /* 18 Dec: join small pieces not yet fetched, so fewer plays are used */
+        if (z && !z.p && !z.cached && (z.text + " " + t).length <= 500) z.text += " " + t; else q.push({ text: t }); }); pump(); },
+    /* Unlocks sound on the phone; must be called during the person's tap. */
+    prime: function(){ try { el = el || new Audio(); el.src = SILENT; var u = el.play(); if (u && u.catch) u.catch(function(){}); } catch(e){} },
+    /* The short "Reading..." line. Its sound is kept on the phone, so it costs one play per language, once. */
+    waitLine: function(text, l){ RVoice.stop(); lng = l; fail = function(){};
+      if (!cloud(l)){ phoneMode = true; return PhoneVoice.speak(text, l, function(){}); }
+      phoneMode = false; var key = "bapu-vw-" + l + ":" + text, item = { text: text, cached: true }, have = null;
+      try { have = localStorage.getItem(key); } catch(e){}
+      if (have) item.p = Promise.resolve(have);
+      else item.p = get({ text: text }).then(function(a){ try { localStorage.setItem(key, a); } catch(e){} return a; });
+      q.push(item); pump(); },
     stop: function(){ gen++; q = []; playing = false; try { if (el){ el.onended = el.onerror = null; el.pause(); } } catch(e){} PhoneVoice.stop(); },
     busy: function(){ return playing || q.length > 0 || PhoneVoice.busy(); }
   };
