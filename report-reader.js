@@ -31,6 +31,8 @@ css.textContent = "nav{grid-template-columns:repeat(4,minmax(0,1fr))}" +
   ".ritem{border-top:1px solid var(--line);padding:10px 0}.ritem:first-child{border-top:0}.ritem .nm{font-weight:800}.ritem .vv{font-variant-numeric:tabular-nums;font-weight:700}" +
   ".rflag{display:inline-block;font-size:.8rem;font-weight:800;padding:2px 8px;border-radius:6px;margin-left:6px;vertical-align:middle}.rflag.ok{background:var(--okbg)}.rflag.watch{background:var(--amberbg)}.rflag.doctor_today,.rflag.hospital_today{background:var(--redbg)}.rflag.info{background:var(--bg);border:2px solid var(--soft)}.rkeep{margin:6px 0 0;font-weight:700}" +
   ".runsure{font-size:.92rem;color:var(--soft);margin:4px 0 0}.rfind{min-height:44px;margin-top:6px;padding:0 14px;border-radius:22px;border:2px solid var(--green);background:var(--bg);color:var(--green);font:inherit;font-weight:700;cursor:pointer}" +
+  ".rnext{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--amberbg);color:var(--ink);font-weight:800;font-size:1.05rem}" +
+  ".rpulse{outline:4px solid var(--green);outline-offset:3px;animation:rpulse 1.2s ease-in-out 3}@keyframes rpulse{50%{outline-color:transparent}}@media (prefers-reduced-motion:reduce){.rpulse{animation:none}}" +
   ".rdisc{font-weight:800;text-align:center;margin:14px 0 4px}.rlinks a{display:block;padding:6px 0;color:var(--green);font-weight:700}";
 document.head.appendChild(css);
 
@@ -48,6 +50,7 @@ pane.innerHTML =
   '<button type="button" class="go" id="rAdd"></button><input type="file" id="rFile" accept="image/*" capture="environment" hidden>' +
   '<div class="rthumbs" id="rThumbs"></div><p class="note" id="rMax"></p>' +
   '<label class="rconsent"><input type="checkbox" id="rOk"><span id="rConsent"></span></label>' +
+  '<p class="rnext" id="rNext" aria-live="polite" hidden></p>' +   /* 18 Dec: the next step, shown after a photo */
   '<button type="button" class="go" id="rRead"></button><p class="note" id="rFree"></p>' +
   '<div id="rOut" aria-live="polite"></div><p class="note" id="rPrivacy"></p><p class="note" id="rVoicePriv"></p>';
 $("pane-scan").parentNode.insertBefore(pane, $("pane-scan").nextSibling);
@@ -71,7 +74,7 @@ function paint(){
   $("rMax").textContent = r("max"); $("rPrivacy").textContent = r("privacy"); $("rVoicePriv").textContent = VOICE_URL ? r("voicePrivacy") + " " + r("voicePrivacyAuto") : "";  /* 18 Dec: second sentence added, first kept as it was */
   $("rAdd").textContent = photos.length ? r("more") : r("add");
   [].forEach.call($("rKinds").children, function(b){ b.textContent = r({rx:"kRx",blood:"kBlood",xray:"kXray"}[b.dataset.k]); });
-  drawThumbs(); drawFree();
+  drawThumbs(); drawFree(); nextStep(false);
   if (last) draw(last); else if (lastMsg) msg(lastMsg);
 }
 new MutationObserver(paint).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]});
@@ -91,13 +94,30 @@ function deviceId(){
 $("rKinds").addEventListener("click", function(e){
   var b = e.target.closest && e.target.closest("button"); if (!b) return;
   kind = b.dataset.k; [].forEach.call($("rKinds").children, function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+  nextStep(photos.length > 0);
 });
 $("rAdd").onclick = function(){ if (photos.length >= 3) return msg("max"); $("rFile").value = ""; $("rFile").click(); };
-$("rFile").onchange = function(){ var f = this.files && this.files[0]; if (f) shrink(f).then(function(p){ photos.push(p); paint(); }, function(){ msg("photo"); }); };
+$("rFile").onchange = function(){ var f = this.files && this.files[0]; if (f) shrink(f).then(function(p){ photos.push(p); paint(); setTimeout(function(){ nextStep(true); }, 150); }, function(){ msg("photo"); }); };
 function drawThumbs(){
   $("rThumbs").innerHTML = photos.map(function(p, i){ return '<figure><img alt="" src="data:image/jpeg;base64,' + p.data + '"><button type="button" data-i="' + i + '">' + esc(r("remove")) + '</button></figure>'; }).join("");
 }
 $("rThumbs").addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("button"); if (!b) return; photos.splice(+b.dataset.i, 1); paint(); });
+
+/* 18 Dec 2026 (Krish's yes, after his phone test where the photo sat on screen and nothing told him to press
+   "Read my report"): after each photo, a line says the next step, that step is outlined, and the page scrolls to it. */
+function nextStep(go){
+  var el = $("rNext"), k = "", tgt = null;
+  [$("rKinds"), $("rOk").parentNode, $("rRead")].forEach(function(x){ x.classList.remove("rpulse"); });
+  if (photos.length && !busy){
+    if (!kind){ k = "nextKind"; tgt = $("rKinds"); }
+    else if (!$("rOk").checked){ k = "nextTick"; tgt = $("rOk").parentNode; }
+    else { k = "nextRead"; tgt = $("rRead"); }
+  }
+  el.hidden = !k; el.textContent = k ? r(k).replace("{b}", r("read")) : "";
+  if (tgt){ void tgt.offsetWidth; tgt.classList.add("rpulse"); if (go) point(k === "nextKind" ? tgt : $("rRead")); }
+}
+function point(el){ try { el.scrollIntoView({block:"center", behavior:"smooth"}); } catch(e){ try { el.scrollIntoView(); } catch(e2){} } }
+$("rOk").addEventListener("change", function(){ nextStep(true); });
 
 /* Makes the photo smaller on the phone before it is sent: longest side 1600 pixels, JPEG. */
 function shrink(file, side, q){
@@ -122,13 +142,13 @@ function msg(k){ lastMsg = k; last = null; $("rOut").innerHTML = '<div class="re
 $("rRead").onclick = function(){
   if (busy) return;
   if (demo) return draw(sample());
-  if (!kind) return msg("needKind");
-  if (!photos.length) return msg("needPhoto");
-  if (!$("rOk").checked) return msg("needTick");
+  if (!kind){ msg("needKind"); nextStep(false); return point($("rKinds")); }
+  if (!photos.length){ msg("needPhoto"); return point($("rAdd")); }
+  if (!$("rOk").checked){ msg("needTick"); nextStep(false); return point($("rRead")); }
   if (!READER_URL) return msg("off");
   if (navigator.onLine === false) return msg("offline");
   if (freeLeft() <= 0) return msg("nofree");
-  stopVoice(); busy = true; msg("reading2"); $("rRead").disabled = true;
+  stopVoice(); busy = true; msg("reading2"); $("rRead").disabled = true; nextStep(false);
   /* 18 Dec 2026 (Krish's yes): Kavitha says the waiting line now and starts reading as soon as the first lines arrive. */
   RVoice.prime(); autoVoice = true; RVoice.waitLine(r("reading2"), lang());
   var ac = typeof AbortController === "function" ? new AbortController() : null, timer = setTimeout(function(){ ac && ac.abort(); }, 150000);
@@ -147,7 +167,7 @@ $("rRead").onclick = function(){
     else { stopVoice(); msg({consent:"needTick",count:"max",photo:"photo",nofree:"nofree",busy:"busy",off:"off",slow:"slow"}[j.code] || "fail"); }
   })
   .catch(function(e){ streaming = false; stopVoice(); msg(e && e.name === "AbortError" ? "slow" : (navigator.onLine === false ? "offline" : "fail")); })
-  .then(function(){ clearTimeout(timer); autoVoice = false; busy = false; $("rRead").disabled = false; });
+  .then(function(){ clearTimeout(timer); autoVoice = false; busy = false; $("rRead").disabled = false; nextStep(false); });
 };
 
 /* Reads the server's lines one at a time; each part is the reading so far. Ends with the "done" line. */
