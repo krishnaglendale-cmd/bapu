@@ -97,7 +97,7 @@ $("rKinds").addEventListener("click", function(e){
   nextStep(photos.length > 0);
 });
 $("rAdd").onclick = function(){ if (photos.length >= 3) return msg("max"); $("rFile").value = ""; $("rFile").click(); };
-$("rFile").onchange = function(){ var f = this.files && this.files[0]; if (f) shrink(f).then(function(p){ photos.push(p); paint(); setTimeout(function(){ nextStep(true); }, 150); }, function(){ msg("photo"); }); };
+$("rFile").onchange = function(){ var f = this.files && this.files[0]; if (f) shrink(f).then(function(p){ photos.push(p); if (p.dark) darkOk = false; paint(); setTimeout(function(){ nextStep(true); }, 150); }, function(){ msg("photo"); }); };
 function drawThumbs(){
   $("rThumbs").innerHTML = photos.map(function(p, i){ return '<figure><img alt="" src="data:image/jpeg;base64,' + p.data + '"><button type="button" data-i="' + i + '">' + esc(r("remove")) + '</button></figure>'; }).join("");
 }
@@ -107,17 +107,35 @@ $("rThumbs").addEventListener("click", function(e){ var b = e.target.closest && 
    "Read my report"): after each photo, a line says the next step, that step is outlined, and the page scrolls to it. */
 function nextStep(go){
   var el = $("rNext"), k = "", tgt = null;
-  [$("rKinds"), $("rOk").parentNode, $("rRead")].forEach(function(x){ x.classList.remove("rpulse"); });
+  [$("rKinds"), $("rOk").parentNode, $("rRead"), $("rThumbs")].forEach(function(x){ x.classList.remove("rpulse"); });
   if (photos.length && !busy){
-    if (!kind){ k = "nextKind"; tgt = $("rKinds"); }
+    if (anyDark() && !darkOk){ k = "dark"; tgt = $("rThumbs"); }
+    else if (!kind){ k = "nextKind"; tgt = $("rKinds"); }
     else if (!$("rOk").checked){ k = "nextTick"; tgt = $("rOk").parentNode; }
     else { k = "nextRead"; tgt = $("rRead"); }
   }
   el.hidden = !k; el.textContent = k ? r(k).replace("{b}", r("read")) : "";
-  if (tgt){ void tgt.offsetWidth; tgt.classList.add("rpulse"); if (go) point(k === "nextKind" ? tgt : $("rRead")); }
+  if (tgt){ void tgt.offsetWidth; tgt.classList.add("rpulse"); if (go) point(k === "nextKind" || k === "dark" ? tgt : $("rRead")); }
 }
 function point(el){ try { el.scrollIntoView({block:"center", behavior:"smooth"}); } catch(e){ try { el.scrollIntoView(); } catch(e2){} } }
 $("rOk").addEventListener("change", function(){ nextStep(true); });
+
+/* 18 Dec 2026 (after Krish's dark-room test): a photo whose brightest part is still dim is very likely too dark
+   to read. The paper itself should be the brightest thing in the photo, so we look at how bright the brightest
+   tenth of it is. Checked on the phone only; the photo is not sent for this. */
+var DARK_P90 = 100;
+function isDark(c){
+  try {
+    var w = 64, h = Math.max(1, Math.round(64 * c.height / c.width)), t = document.createElement("canvas"); t.width = w; t.height = h;
+    var x = t.getContext("2d"); x.drawImage(c, 0, 0, w, h); var d = x.getImageData(0, 0, w, h).data, v = [];
+    for (var i = 0; i < d.length; i += 4) v.push(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+    if (!v.length) return false; v.sort(function(a, b){ return a - b; });
+    return v[Math.floor(v.length * 0.9)] < DARK_P90;
+  } catch(e){ return false; }
+}
+function anyDark(){ return photos.some(function(p){ return p.dark; }); }
+var darkOk = false;
+function rxUnsure(){ return r("unsureRx") || r("unsure"); }
 
 /* Makes the photo smaller on the phone before it is sent: longest side 1600 pixels, JPEG. */
 function shrink(file, side, q){
@@ -130,7 +148,7 @@ function shrink(file, side, q){
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
       var data = c.toDataURL("image/jpeg", q).split(",")[1] || "";
       if (data.length > 4800000 && side > 1000) return shrink(file, 1200, 0.7).then(ok, bad);
-      data ? ok({type:"image/jpeg", data:data}) : bad();
+      data ? ok({type:"image/jpeg", data:data, dark:isDark(c)}) : bad();
     };
     img.onerror = function(){ URL.revokeObjectURL(url); bad(); };
     img.src = url;
@@ -138,13 +156,14 @@ function shrink(file, side, q){
 }
 
 /* ---- reading ---- */
-function msg(k){ lastMsg = k; last = null; $("rOut").innerHTML = '<div class="result plain"><p class="action">' + esc(r(k)) + '</p></div>'; }
+function msg(k){ lastMsg = k; last = null; $("rOut").innerHTML = '<div class="result plain"><p class="action">' + esc(r(k)) + '</p>' + (k === "dark" ? '<p>' + esc(r("darkGo").replace("{b}", r("read"))) + '</p>' : '') + '</div>'; }
 $("rRead").onclick = function(){
   if (busy) return;
   if (demo) return draw(sample());
   if (!kind){ msg("needKind"); nextStep(false); return point($("rKinds")); }
   if (!photos.length){ msg("needPhoto"); return point($("rAdd")); }
   if (!$("rOk").checked){ msg("needTick"); nextStep(false); return point($("rRead")); }
+  if (anyDark() && !darkOk){ darkOk = true; msg("dark"); nextStep(false); return point($("rThumbs")); }
   if (!READER_URL) return msg("off");
   if (navigator.onLine === false) return msg("offline");
   if (freeLeft() <= 0) return msg("nofree");
@@ -211,7 +230,7 @@ function draw(o, live){
   h += '<p class="qhead">' + esc(o.what_local || o.what_en) + '</p><p>' + esc(o.summary_local || o.summary_en) + '</p>';
   /* 17 Dec 2026: the date on a prescription, as written. */
   if (o.kind === "rx" && (o.summary_local || o.summary_en))
-    h += o.date_written ? '<p><b>' + esc(r("dateLbl")) + '</b> ' + esc(o.date_written) + '</p>' + (o.date_sure === false ? '<p class="runsure">' + esc(r("unsure")) + '</p>' : '')
+    h += o.date_written ? '<p><b>' + esc(r("dateLbl")) + '</b> ' + esc(o.date_written) + '</p>' + (o.date_sure === false ? '<p class="runsure">' + esc(rxUnsure()) + '</p>' : '')
       : (live ? '' : '<p class="src">' + esc(r("noDate")) + '</p>');
   if (o.items && o.items.length){
     h += '<div>' + o.items.map(function(it){
@@ -225,7 +244,7 @@ function draw(o, live){
     h += '<p class="qhead">' + esc(r("meds")) + '</p>' + o.medicines.map(function(m, i){
       return '<div class="ritem"><span class="nm">' + esc(m.name) + '</span>' + (m.generic ? ' <span class="src">(' + esc(m.generic) + ')</span>' : '') +
         (m.written ? '<div><b>' + esc(r("written")) + '</b> ' + esc(m.written) + '</div>' : '') +
-        '<div>' + esc(m.for_local || m.for_en) + '</div>' + (m.sure ? '' : '<p class="runsure">' + esc(r("unsure")) + '</p>') +
+        '<div>' + esc(m.for_local || m.for_en) + '</div>' + (m.sure ? '' : '<p class="runsure">' + esc(rxUnsure()) + '</p>') +
         /* 17 Dec 2026: tablets written and days written don't add up (worked out by BAPU's code, not the AI). */
         (m.mismatch ? '<p class="runsure">' + esc(r("mismatch")) + '</p>' : '') +
         /* Thyroid, anti-epileptic and warfarin-type medicines: same brand always, so no cheaper-price button (Krish's rule). */
@@ -354,7 +373,7 @@ function earParts(o, done){
   var en = lang() === "en", L = function(a, b){ return (en ? b : (a || b)) || ""; }, parts = [];
   if (o.urgent === "hospital_today") parts.push(["urg", r("urgHosp")]); // doctor_today line dropped 17 Dec (Krish); hospital line on hold
   parts.push(["what", L(o.what_local, o.what_en)], ["sum", L(o.summary_local, o.summary_en)]);
-  if (o.kind === "rx" && o.date_written) parts.push(["date", r("dateLbl") + " " + o.date_written + (o.date_sure === false ? " " + r("unsure") : "")]);
+  if (o.kind === "rx" && o.date_written) parts.push(["date", r("dateLbl") + " " + o.date_written + (o.date_sure === false ? " " + rxUnsure() : "")]);
   (o.items || []).forEach(function(it, i){ parts.push(["i" + i, it.name + (it.value ? ", " + it.value : "") + ". " + L(it.local, it.en) + (it.sure ? "" : " " + r("unsure"))]); });
   if (o.medicines && o.medicines.length) parts.push(["mh", r("meds")]);
   (o.medicines || []).forEach(function(m, i){ if (!m.sure){ parts.push(["m" + i, medOrd(i) + ". " + r("unsureMed")]); return; } /* 18 Dec (Krish): say which medicine by its number, never the guessed name */ parts.push(["m" + i, m.name + ". " + (m.written ? r("written") + " " + m.written + ". " : "") + L(m.for_local, m.for_en) + (m.keep_brand ? " " + r("keepBrand") : "") + (m.mismatch ? " " + r("mismatch") : "")]); });
