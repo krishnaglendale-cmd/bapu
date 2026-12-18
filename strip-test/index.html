@@ -138,7 +138,7 @@ footer{color:var(--soft);font-size:.85rem;padding-block:20px 32px;border-top:2px
 </style>
 </head>
 <body>
-<div style="background:#b00020;color:#fff;padding:10px;text-align:center;font-weight:bold">TEST PAGE: strip scanner test. Not the live BAPU.</div>
+<div style="background:#b00020;color:#fff;padding:10px;text-align:center;font-weight:bold">TEST PAGE v3: strip scanner test. Not the live BAPU.</div>
 <header><div class="wrap top">
   <div><h1>BAPU <span class="pilot">PILOT</span></h1><p class="tag" data-t="tag">Sasti Dawai · Sachi Dawai · Sahi Dawai</p><p class="tag powered">Powered by Cell Health</p></div>
   <div class="tools">
@@ -3852,8 +3852,8 @@ applyLang();
 }
 </script>
 <script>/* TEST PAGE: send photos to the separate test reader, never the live one. */ window.BAPU_READER_URL = "https://cfrvjmbeqebqtfnchvqg.supabase.co/functions/v1/bapu-read-report-strip-test";</script>
-<script src="report-reader-text.js"></script>
-<script src="report-reader.js"></script>
+<script src="report-reader-text.js?v=3"></script>
+<script src="report-reader.js?v=3"></script>
 <script>
 /* Lets the page open without internet after the first visit. It keeps only the page's own files; nothing anyone types is stored. */
 if (/; wv\)/.test(navigator.userAgent) || !("speechSynthesis" in window)) { const b = document.getElementById("inapp"); if (b) b.hidden = false; }
