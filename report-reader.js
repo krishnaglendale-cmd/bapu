@@ -245,6 +245,8 @@ function draw(o, live){
       return '<div class="ritem"><span class="nm">' + esc(m.name) + '</span>' + (m.generic ? ' <span class="src">(' + esc(m.generic) + ')</span>' : '') +
         (m.written ? '<div><b>' + esc(r("written")) + '</b> ' + esc(m.written) + '</div>' : '') +
         '<div>' + esc(m.for_local || m.for_en) + '</div>' + (m.sure ? '' : '<p class="runsure">' + esc(rxUnsure()) + '</p>') +
+        /* 18 Dec 2026 (Krish's yes): name readable but dose or days doubtful gets its own line. */
+        (m.sure && m.dose_sure === false ? '<p class="runsure">' + esc(r("unsureDose") || rxUnsure()) + '</p>' : '') +
         /* 17 Dec 2026: tablets written and days written don't add up (worked out by BAPU's code, not the AI). */
         (m.mismatch ? '<p class="runsure">' + esc(r("mismatch")) + '</p>' : '') +
         /* Thyroid, anti-epileptic and warfarin-type medicines: same brand always, so no cheaper-price button (Krish's rule). */
@@ -376,7 +378,7 @@ function earParts(o, done){
   if (o.kind === "rx" && o.date_written) parts.push(["date", r("dateLbl") + " " + o.date_written + (o.date_sure === false ? " " + rxUnsure() : "")]);
   (o.items || []).forEach(function(it, i){ parts.push(["i" + i, it.name + (it.value ? ", " + it.value : "") + ". " + L(it.local, it.en) + (it.sure ? "" : " " + r("unsure"))]); });
   if (o.medicines && o.medicines.length) parts.push(["mh", r("meds")]);
-  (o.medicines || []).forEach(function(m, i){ if (!m.sure){ parts.push(["m" + i, medOrd(i) + ". " + r("unsureMed")]); return; } /* 18 Dec (Krish): say which medicine by its number, never the guessed name */ parts.push(["m" + i, m.name + ". " + (m.written ? r("written") + " " + m.written + ". " : "") + L(m.for_local, m.for_en) + (m.keep_brand ? " " + r("keepBrand") : "") + (m.mismatch ? " " + r("mismatch") : "")]); });
+  (o.medicines || []).forEach(function(m, i){ if (!m.sure){ parts.push(["m" + i, medOrd(i) + ". " + r("unsureMed")]); return; } /* 18 Dec (Krish): say which medicine by its number, never the guessed name */ parts.push(["m" + i, m.name + ". " + (m.dose_sure === false ? (r("unsureDose") || rxUnsure()) + " " : (m.written ? r("written") + " " + m.written + ". " : "")) + L(m.for_local, m.for_en) + (m.keep_brand ? " " + r("keepBrand") : "") + (m.mismatch ? " " + r("mismatch") : "")]); });
   if (o.cannot_local || o.cannot_en) parts.push(["c", r("cannot") + " " + L(o.cannot_local, o.cannot_en)]);
   if (done){ if (o.kind === "rx") parts.push(["end", r("endRx")]); parts.push(["disc", r("disc")]); }
   return parts.filter(function(p){ return p[1]; }).map(function(p){
