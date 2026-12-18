@@ -325,6 +325,11 @@ var RVoice = (function(){
 var talking = false, talkTimer = null;
 /* What is read aloud, as numbered pieces, so that pieces already read are not read twice while lines arrive.
    done: the reading is complete, so the closing lines (chemist line, disclaimer) are added. */
+/* 18 Dec (Krish, voice): an unclear medicine name is spoken as "ask the chemist or the doctor's assistant";
+   The guessed name, and what it is for, are not spoken at all (Krish, same call): a patient may remember the wrong name.
+   The screen keeps the guess, marked unclear, with the old chemist line. */
+/* "Third medicine" etc. in the chosen language; after 10, "Medicine 11". */
+function medOrd(i){ var o = r("medOrd"); return (o && o[i]) || String(r("medNum")).replace("{n}", i + 1); }
 function earParts(o, done){
   var en = lang() === "en", L = function(a, b){ return (en ? b : (a || b)) || ""; }, parts = [];
   if (o.urgent === "hospital_today") parts.push(["urg", r("urgHosp")]); // doctor_today line dropped 17 Dec (Krish); hospital line on hold
@@ -332,7 +337,7 @@ function earParts(o, done){
   if (o.kind === "rx" && o.date_written) parts.push(["date", r("dateLbl") + " " + o.date_written + (o.date_sure === false ? " " + r("unsure") : "")]);
   (o.items || []).forEach(function(it, i){ parts.push(["i" + i, it.name + (it.value ? ", " + it.value : "") + ". " + L(it.local, it.en) + (it.sure ? "" : " " + r("unsure"))]); });
   if (o.medicines && o.medicines.length) parts.push(["mh", r("meds")]);
-  (o.medicines || []).forEach(function(m, i){ parts.push(["m" + i, m.name + ". " + (m.written ? r("written") + " " + m.written + ". " : "") + L(m.for_local, m.for_en) + (m.keep_brand ? " " + r("keepBrand") : "") + (m.sure ? "" : " " + r("unsure")) + (m.mismatch ? " " + r("mismatch") : "")]); });
+  (o.medicines || []).forEach(function(m, i){ if (!m.sure){ parts.push(["m" + i, medOrd(i) + ". " + r("unsureMed")]); return; } /* 18 Dec (Krish): say which medicine by its number, never the guessed name */ parts.push(["m" + i, m.name + ". " + (m.written ? r("written") + " " + m.written + ". " : "") + L(m.for_local, m.for_en) + (m.keep_brand ? " " + r("keepBrand") : "") + (m.mismatch ? " " + r("mismatch") : "")]); });
   if (o.cannot_local || o.cannot_en) parts.push(["c", r("cannot") + " " + L(o.cannot_local, o.cannot_en)]);
   if (done){ if (o.kind === "rx") parts.push(["end", r("endRx")]); parts.push(["disc", r("disc")]); }
   return parts.filter(function(p){ return p[1]; }).map(function(p){
