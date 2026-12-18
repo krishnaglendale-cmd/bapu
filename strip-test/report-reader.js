@@ -80,8 +80,8 @@ function paint(){
 new MutationObserver(paint).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]});
 
 /* ---- free readings: the server's count is the real one; this copy is for showing it ---- */
-function freeLeft(){ try { var v = localStorage.getItem("bapu-reader-free"); return v == null ? FREE : Math.max(0, +v); } catch(e){ return FREE; } }
-function setFree(n){ try { localStorage.setItem("bapu-reader-free", String(n)); } catch(e){} drawFree(); }
+function freeLeft(){ try { var v = localStorage.getItem("bapu-strip-test-free"); return v == null ? FREE : Math.max(0, +v); } catch(e){ return FREE; } }   /* TEST PAGE: its own free count, kept apart from live BAPU on the same phone */
+function setFree(n){ try { localStorage.setItem("bapu-strip-test-free", String(n)); } catch(e){} drawFree(); }
 function drawFree(){ var n = freeLeft(); $("rFree").textContent = n > 0 ? r("free").replace("{n}", n) : r("nofree"); }
 function deviceId(){
   try { var v = localStorage.getItem("bapu-reader-id"); if (v) return v;
