@@ -33,7 +33,7 @@ css.textContent = "nav{grid-template-columns:repeat(4,minmax(0,1fr))}" +
   ".runsure{font-size:.92rem;color:var(--soft);margin:4px 0 0}.rfind{min-height:44px;margin-top:6px;padding:0 14px;border-radius:22px;border:2px solid var(--green);background:var(--bg);color:var(--green);font:inherit;font-weight:700;cursor:pointer}" +
   ".rnext{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--amberbg);color:var(--ink);font-weight:800;font-size:1.05rem}" +
   ".rpulse{outline:4px solid var(--green);outline-offset:3px;animation:rpulse 1.2s ease-in-out 3}@keyframes rpulse{50%{outline-color:transparent}}@media (prefers-reduced-motion:reduce){.rpulse{animation:none}}" +
-  ".rdisc{font-weight:800;text-align:center;margin:14px 0 4px}.rlinks a{display:block;padding:6px 0;color:var(--green);font-weight:700}";
+  ".rdisc{font-weight:800;text-align:center;margin:14px 0 4px}.rsmall{font-size:.8em;font-weight:400;color:#555;margin:6px 0 0;text-align:center}.rlinks a{display:block;padding:6px 0;color:var(--green);font-weight:700}";
 document.head.appendChild(css);
 
 var tab = document.createElement("button");
@@ -80,7 +80,7 @@ function paint(){
 new MutationObserver(paint).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]});
 
 /* ---- free readings: the server's count is the real one; this copy is for showing it ---- */
-function freeLeft(){ try { var v = localStorage.getItem("bapu-strip-test-free"); return v == null ? FREE : Math.max(0, +v); } catch(e){ return FREE; } }   /* TEST PAGE: its own free count, kept apart from live BAPU on the same phone */
+function freeLeft(){ try { var v = localStorage.getItem("bapu-strip-test-free"); return v == null ? FREE : Math.max(0, +v); } catch(e){ return FREE; } }
 function setFree(n){ try { localStorage.setItem("bapu-strip-test-free", String(n)); } catch(e){} drawFree(); }
 function drawFree(){ var n = freeLeft(); $("rFree").textContent = n > 0 ? r("free").replace("{n}", n) : r("nofree"); }
 function deviceId(){
@@ -243,9 +243,11 @@ function draw(o, live){
   if (o.medicines && o.medicines.length){
     var strip = o.kind === "strip";
     h += '<p class="qhead">' + esc(r(strip ? "medsStrip" : "meds")) + '</p>' + o.medicines.map(function(m, i){
-      return '<div class="ritem"><span class="nm">' + esc(m.name) + '</span>' + (m.generic ? ' <span class="src">(' + esc(m.generic) + ')</span>' : '') +
+      /* 19 Dec (Krish): on a strip, a name the reader is not sure of is not shown at all, only "Medicine 1" and the retake line, so the screen never shows a guessed name next to "could not be read". */
+      var hide = strip && !m.sure;
+      return '<div class="ritem"><span class="nm">' + esc(hide ? medOrd(i) : m.name) + '</span>' + (m.generic && !hide ? ' <span class="src">(' + esc(m.generic) + ')</span>' : '') +
         (m.written ? '<div><b>' + esc(r("written")) + '</b> ' + esc(m.written) + '</div>' : '') +
-        '<div>' + esc(m.for_local || m.for_en) + '</div>' + (m.sure ? '' : '<p class="runsure">' + esc(strip ? r("unsureStrip") : rxUnsure()) + '</p>') +
+        (hide ? '' : '<div>' + esc(m.for_local || m.for_en) + '</div>') + (m.sure ? '' : '<p class="runsure">' + esc(strip ? r("unsureStrip") : rxUnsure()) + '</p>') +
         /* 18 Dec 2026 (Krish's yes): name readable but dose or days doubtful gets its own line. */
         (m.sure && m.dose_sure === false ? '<p class="runsure">' + esc(r("unsureDose") || rxUnsure()) + '</p>' : '') +
         /* 17 Dec 2026: tablets written and days written don't add up (worked out by BAPU's code, not the AI). */
@@ -269,8 +271,9 @@ function draw(o, live){
   }
   // 17 Dec 2026 (Krish): no "show this report to your doctor" closing and no "see a doctor" advice; the reading ends with the AI disclaimer. Chemist line stays for prescriptions.
   if (live) h += '<p class="note">' + esc(r("more")) + '</p>';
-  if (o.kind === "rx" || o.kind === "strip") h += '<p class="action">' + esc(r("endRx")) + '</p>';
-  h += '<p class="rdisc">' + esc(r("disc")) + '</p></div>';
+  /* 19 Dec (Krish): the chemist line and "AI can make mistakes" are a small-print note at the bottom, not big lines. Same words. */
+  if (o.kind === "rx" || o.kind === "strip") h += '<p class="rsmall">' + esc(r("endRx")) + '</p>';
+  h += '<p class="rsmall">' + esc(r("disc")) + '</p></div>';
   var vn = $("rVoiceNote"), vnText = vn && !vn.hidden ? vn.textContent : "";
   h += '<button type="button" class="go" id="rListen" aria-pressed="' + (talking ? 'true' : 'false') + '">' + esc(r(talking ? "listenStop" : "listen")) + '</button><p class="note voicenote" id="rVoiceNote"' + (vnText ? '' : ' hidden') + '>' + esc(vnText) + '</p>';
   if (!live) h += '<button type="button" class="go" id="rAgain">' + esc(r("again")) + '</button>';
@@ -477,6 +480,10 @@ function shownName(m, x){ var first = sNorm(m.name).split(/[\s\-]+/)[0] || "";  
 function stripLine(m, i){
   if (!m.sure) return "";                                          /* unclear name: no button, no guess */
   var x = stripPick(m);
+  /* 19 Dec (Krish's phone test): a generic or other-company strip (Davaindia empagliflozin) is never shown as the big brand
+     (Jardiance). Its prices are listed right here, and the brand appears only as a labelled line. The button that opens the
+     brand-based medicine screen stays only for a strip that IS the row's brand (Ecosprin). */
+  if (x && !ownBrand(m, x)) return '<p>' + esc(r("inBapu")) + ' <b>' + esc(shownName(m, x)) + '</b></p>' + (ownCol(m, x) ? ownLines(m, x) : lowLines(x)) + brandLine(x);
   return x ? '<p>' + esc(r("inBapu")) + ' <b>' + esc(shownName(m, x)) + '</b></p>' + ownLines(m, x) + '<button type="button" class="rfind" data-m="' + i + '">💊 ' + esc(r("find")) + '</button>'
            : '<p class="runsure">' + esc(r("stripNone")) + '</p>';
 }
@@ -512,6 +519,15 @@ function ownLines(m, x){
   var u = perUnit(mine, x), h = '<p>' + esc(fill(r("yourStrip"), {c:C.c, p:u.p, u:u.u})) + '</p>';
   lower.forEach(function(D){ var v = perUnit(x[D.p], x); h += '<p>' + esc(fill(r("lowerAt"), {c:D.c, p:v.p, u:v.u})) + '</p>'; });
   return h + (lower.length ? "" : '<p>' + esc(r("lowestAt")) + '</p>');
+}
+function lowLines(x){
+  var L = COLS.filter(function(D){ return typeof x[D.p] === "number"; }).sort(function(a, b){ return x[a.p] - x[b.p]; }).slice(0, 3);
+  if (!L.length) return "";
+  return '<p>' + esc(r("lowestList")) + '</p>' + L.map(function(D){ var v = perUnit(x[D.p], x); return '<p>' + esc(fill(r("priceAt"), {c:D.c, p:v.p, u:v.u})) + '</p>'; }).join("");
+}
+function brandLine(x){
+  if (!x.b || typeof x.bp !== "number") return "";
+  var v = perUnit(x.bp, x); return '<p class="src">' + esc(fill(r("brandEq"), {b:x.b, p:v.p, u:v.u})) + '</p>';
 }
 function stripSay(m){ var x = stripPick(m); return x ? r("inBapu") + " " + shownName(m, x) + "." : r("stripNone"); }
 function medName(x){ return x.b || x.s; }   /* same as the page's own nameOf, which sits inside its closed block */
