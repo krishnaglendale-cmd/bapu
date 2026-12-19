@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>BAPU scan report reader (TEST)</title>
 <style>
-/* Scan reading system, TEST PAGE v2, 19 Dec 2026. Live BAPU pages are not touched by this file. */
+/* Scan reading system, TEST PAGE v3, 19 Dec 2026. Live BAPU pages are not touched by this file. */
 :root{--g:#0b6b3a;--ink:#10231a;--soft:#4d5d54;--line:#cfdad3;--panel:#f2f7f3;--red:#b3261e;--amber:#8a5a00;--sa:#ff9933}
 *{box-sizing:border-box}
 body{margin:0;font:17px/1.5 system-ui,"Noto Sans Kannada","Noto Sans",sans-serif;color:var(--ink);background:#fff}
@@ -75,7 +75,7 @@ table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;te
 </style>
 </head>
 <body>
-<div class="test">TEST PAGE v2 · ಟೆಸ್ಟ್ ಮಾತ್ರ · Made-up reports only, not for patients</div>
+<div class="test">TEST PAGE v3 · ಟೆಸ್ಟ್ ಮಾತ್ರ · Made-up reports only, not for patients</div>
 <header><h1>BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್</h1><p>Scan report reading, checked and signed by a radiologist</p></header>
 <nav>
   <button id="tSend" class="on" data-p="pSend">ರಿಪೋರ್ಟ್ ಕಳುಹಿಸಿ<span class="en">Send report</span></button>
@@ -127,7 +127,7 @@ table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;te
   </div>
   <div id="radList" hidden>
     <div class="vtools"><button class="btn sm" id="bRefresh">↻ Refresh</button><button class="btn sm" id="bROut">Sign out</button></div>
-    <table class="cases"><thead><tr><th>Case</th><th>Scan</th><th>AI suggests</th><th>Images</th><th>Status</th><th></th></tr></thead><tbody id="caseRows"></tbody></table>
+    <table class="cases"><thead><tr><th>Case</th><th>Scan</th><th>AI suggests / match</th><th>Images</th><th>Status</th><th></th></tr></thead><tbody id="caseRows"></tbody></table>
   </div>
   <div id="radCase" hidden></div>
 </section>
@@ -329,6 +329,7 @@ function rpost(body){ body.rcode = R.code; return post(body); }
 $("bRLogin").onclick = function(){ R.code = $("rcode").value.replace(/\D/g, ""); loadList(true); };
 $("bRefresh").onclick = function(){ loadList(); };
 $("bROut").onclick = function(){ R.code = ""; sessionStorage.removeItem("bapu-radtest-rcode"); $("radList").hidden = true; $("radCase").hidden = true; $("radLogin").hidden = false; };
+var AG = { agree:["Agrees","normal"], partly:["Partly agrees","follow_up"], differ:["Differs: look closely","hospital_today"] };
 var LV = { normal:"Nothing that needs action", follow_up:"Follow-up as the report says", hospital_today:"Hospital today" };
 function loadList(fromLogin){
   rpost({ action:"rad_list" }).then(function(j){
@@ -339,7 +340,7 @@ function loadList(fromLogin){
     var cs = j.cases.slice().sort(function(a, b){ return (a.status === "signed") - (b.status === "signed"); });
     $("caseRows").innerHTML = cs.length ? cs.map(function(c){
       return "<tr><td><b>" + esc(c.case) + '</b><br><span class="small">' + esc(new Date(c.at).toLocaleString("en-IN")) + "</span></td><td>" +
-        esc(c.modality) + " " + esc(c.body_part) + '</td><td><span class="chip ' + esc(c.proposed) + '">' + esc(LV[c.proposed] || c.proposed) + "</span></td><td>" +
+        esc(c.modality) + " " + esc(c.body_part) + '</td><td><span class="chip ' + esc(c.proposed) + '">' + esc(LV[c.proposed] || c.proposed) + "</span>" + (c.agreement && c.agreement !== "none" ? '<br><span class="chip ' + AG[c.agreement][1] + '">' + esc(AG[c.agreement][0]) + "</span>" : "") + "</td><td>" +
         c.scans + "</td><td>" + (c.status === "signed" ? '<span class="chip signed">Signed</span>' : "Waiting") +
         '</td><td><button class="btn sm" data-c="' + esc(c.case) + '">Open</button></td></tr>'; }).join("")
       : '<tr><td colspan="6" class="small">No cases yet.</td></tr>';
@@ -368,9 +369,12 @@ function openCase(code){
       '</div><div class="draft">' +
         '<div class="warn"><b>AI draft from the written report.</b> Not a diagnosis. It has not looked at the images. Check every line.</div>' +
         "<h3>Findings (as written → plain words)</h3>" + li(d.findings, function(f){ return "<li" + (f.abnormal ? ' class="abn"' : "") + ">“" + esc(f.as_written) + "” → " + esc(f.plain_en) + "</li>"; }) +
+        "<h3>AI impression, written blind</h3><p class=\"small\">A separate reading saw only the findings, never the doctor's impression.</p>" +
+        '<div class="warn">' + (esc(d.ai_impression) || "Not made for this case.") + "</div>" +
         (d.impression_missing
-          ? '<h3 class="abn">No impression printed in this report</h3><div class="warn"><b>AI-drafted impression from the findings (check before signing):</b><br>' + (esc(d.impression_drafted) || "None drafted.") + "</div>"
-          : "<h3>Impression as written</h3><p>" + esc(d.impression_as_written) + "</p>") +
+          ? '<h3 class="abn">No impression printed in this report</h3><p class="small">The AI impression above is the only one. Check it against the images.</p>'
+          : "<h3>Doctor's impression as printed</h3><p>" + esc(d.impression_as_written) + "</p>" +
+            (d.agreement !== "none" ? '<p>Match: <span class="chip ' + (AG[d.agreement] || [""])[1] + '">' + esc((AG[d.agreement] || [d.agreement])[0]) + "</span> " + esc(d.agreement_reason) + "</p>" : "")) +
         ((d.measurements || []).length ? "<h3>Measurements as printed</h3>" + li(d.measurements) : "") +
         (d.scores.length ? "<h3>Scores printed in the report</h3>" + li(d.scores, function(s){ return "<li><b>" + esc(s.system) + " " + esc(s.value) + "</b>: " + esc(s.standard_meaning_en) + "</li>"; }) : "") +
         (d.follow_up_as_written ? "<h3>Follow-up as written</h3><p>" + esc(d.follow_up_as_written) + "</p>" : "") +
@@ -392,6 +396,7 @@ function signedView(j){ var s = j.signed || {};
   return '<div class="box"><b>Signed</b> by ' + esc(s.name) + " (Reg. no. " + esc(s.reg) + "), " + esc(new Date(j.signed_at).toLocaleString("en-IN")) +
     '<br><span class="chip ' + esc(s.level) + '">' + esc(LV[s.level]) + '</span><div class="card"><div class="kn">' + esc(s.plain_kn) + '</div><hr><div class="entext">' + esc(s.plain_en) + "</div></div></div>"; }
 function signForm(d, hasScans){
+  var differ = d.agreement === "differ";
   return '<div class="box"><h3>What the patient will read</h3>' +
     '<label>English (edit freely)</label><textarea id="sEn">' + esc(d.plain_en) + "</textarea>" +
     '<button class="btn sm" id="bKn">Make Kannada again from my English</button>' +
@@ -403,12 +408,13 @@ function signForm(d, hasScans){
     '<label class="tick"><input type="checkbox" id="tRead"><span>I have read the written report myself.</span></label>' +
     (hasScans ? '<label class="tick"><input type="checkbox" id="tLook"><span>I have looked at the images myself, not only this draft.</span></label>'
               : '<label class="tick"><input type="checkbox" id="tNoImg"><span>No images were sent. I am signing on the written report only.</span></label>') +
+    (differ ? '<label class="tick"><input type="checkbox" id="tDiffer"><span class="abn">The AI impression and the printed impression differ. I have looked at that point on the images myself.</span></label>' : "") +
     '<input type="text" id="sName" placeholder="Your name (Dr …)"><input type="text" id="sReg" placeholder="KMC registration no." style="margin-top:6px">' +
     '<button class="btn go" id="bSign" style="margin-top:10px">Sign and send to patient</button><div id="signMsg"></div></div>';
 }
 var SIGNERR = { need_name:"Please type your name.", need_reg:"Please type your registration number.", need_level:"Please choose the advice line.",
   need_text:"Both the English and the Kannada text are needed.", need_read:"Please tick that you read the written report.",
-  need_look:"Please tick that you looked at the images yourself.", need_noimg:"Please tick that no images were sent.", already:"This case is already signed." };
+  need_look:"Please tick that you looked at the images yourself.", need_noimg:"Please tick that no images were sent.", need_differ:"The AI and the report differ: please tick that you checked that point.", already:"This case is already signed." };
 function wireSign(hasScans){
   $("bKn").onclick = function(){ var b = this; b.disabled = true; b.textContent = "Making Kannada…";
     rpost({ action:"rad_kannada", case: R.cur.case, plain_en: $("sEn").value }).then(function(j){ b.disabled = false; b.textContent = "Make Kannada again from my English";
@@ -417,7 +423,7 @@ function wireSign(hasScans){
     b.disabled = true;
     rpost({ action:"rad_sign", case: R.cur.case, plain_en: $("sEn").value, plain_kn: $("sKn").value, level: lvl ? lvl.value : "",
       note: $("sNote").value, name: $("sName").value, reg: $("sReg").value, read_report: $("tRead").checked,
-      looked_images: hasScans ? $("tLook").checked : false, no_images_ok: hasScans ? false : $("tNoImg").checked })
+      looked_images: hasScans ? $("tLook").checked : false, saw_differ: $("tDiffer") ? $("tDiffer").checked : false, no_images_ok: hasScans ? false : $("tNoImg").checked })
     .then(function(j){ b.disabled = false;
       if (j.code === "ok"){ show($("signMsg"), "ok", "Signed. The patient can now see it."); openCase(R.cur.case); }
       else show($("signMsg"), "err", esc(SIGNERR[j.code] || "Could not sign: " + j.code)); }); };
