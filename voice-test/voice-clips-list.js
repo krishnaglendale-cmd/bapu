@@ -1,0 +1,1 @@
+window.BAPU_CLIPS = {};
