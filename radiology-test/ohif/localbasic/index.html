@@ -1,6 +1,11 @@
 <!doctype html>
 <html lang="en">
-  <head>
+  <head><script>/* TEST DIAGNOSTIC (19 Dec): shows errors on screen so the black picture can be traced. Remove after. */
+(function(){var box,lines=[];function show(t){lines.push(String(t).slice(0,300));if(lines.length>14)lines.shift();if(!box){box=document.createElement('pre');box.id='diag';box.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;max-width:60%;max-height:45%;overflow:auto;background:#300;color:#fff;font:11px monospace;margin:0;padding:4px';document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(box)});if(document.body)document.body.appendChild(box)}box.textContent=lines.join('\n')}
+var gl=null;try{var c=document.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl')}catch(e){}show('WebGL: '+(gl?'yes':'NO'));
+['error','warn'].forEach(function(k){var o=console[k];console[k]=function(){try{show(k+': '+Array.prototype.map.call(arguments,function(a){return a&&a.stack?a.stack.split('\n').slice(0,2).join(' | '):(typeof a==='object'?JSON.stringify(a):a)}).join(' '))}catch(e){}return o.apply(console,arguments)}});
+addEventListener('error',function(e){show('ERR: '+e.message+' @'+(e.filename||'')+(e.target&&e.target.src?' src='+e.target.src:''))},true);
+addEventListener('unhandledrejection',function(e){show('REJ: '+(e.reason&&(e.reason.message||e.reason)))});})();</script>
     <!--
       Content-Security-Policy is delivered via hosting headers (netlify.toml
       for Netlify deploys; commented add_header examples in the nginx
