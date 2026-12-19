@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>BAPU scan report reader (TEST)</title>
 <style>
-/* Scan reading system, TEST PAGE v3, 19 Dec 2026. Live BAPU pages are not touched by this file. */
+/* Scan reading system, TEST PAGE v4, 19 Dec 2026. Live BAPU pages are not touched by this file. */
 :root{--g:#0b6b3a;--ink:#10231a;--soft:#4d5d54;--line:#cfdad3;--panel:#f2f7f3;--red:#b3261e;--amber:#8a5a00;--sa:#ff9933}
 *{box-sizing:border-box}
 body{margin:0;font:17px/1.5 system-ui,"Noto Sans Kannada","Noto Sans",sans-serif;color:var(--ink);background:#fff}
@@ -75,7 +75,7 @@ table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;te
 </style>
 </head>
 <body>
-<div class="test">TEST PAGE v3 · ಟೆಸ್ಟ್ ಮಾತ್ರ · Made-up reports only, not for patients</div>
+<div class="test">TEST PAGE v4 · ಟೆಸ್ಟ್ ಮಾತ್ರ · Made-up reports only, not for patients</div>
 <header><h1>BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್</h1><p>Scan report reading, checked and signed by a radiologist</p></header>
 <nav>
   <button id="tSend" class="on" data-p="pSend">ರಿಪೋರ್ಟ್ ಕಳುಹಿಸಿ<span class="en">Send report</span></button>
@@ -363,14 +363,14 @@ function openCase(code){
         '<div class="flist" id="flist">' + j.files.map(function(f, i){ return '<button class="btn sm" data-i="' + i + '">' + (f.role === "report" ? "Report " : "🩻 Scan ") +
           (i + 1) + (f.type === "application/dicom" ? " (DICOM)" : f.type === "application/pdf" ? " (PDF)" : "") + "</button>"; }).join("") + "</div>" +
         '<div class="vtools">' + (j.files.some(function(f){ return f.type === "application/dicom"; }) ? '<button class="btn" id="bOhif">🩻 Open DICOM in OHIF viewer (full screen)</button>' : "") +
-          '<a class="btn sm" target="_blank" rel="noopener" href="' + OHIF + 'local/">OHIF with files from my computer</a></div><div id="ohifMsg"></div>' +
+          '<a class="btn sm" target="_blank" rel="noopener" href="' + OHIF + 'localbasic/">OHIF with files from my computer</a></div><div id="ohifMsg"></div>' +
         '<div class="vtools" id="vtools"></div><div class="viewer" id="viewer"></div>' +
         (hasScans ? "" : '<div class="warn">No scan pictures were sent with this case. You can only check the written report.</div>') +
       '</div><div class="draft">' +
         '<div class="warn"><b>AI draft from the written report.</b> Not a diagnosis. It has not looked at the images. Check every line.</div>' +
         "<h3>Findings (as written → plain words)</h3>" + li(d.findings, function(f){ return "<li" + (f.abnormal ? ' class="abn"' : "") + ">“" + esc(f.as_written) + "” → " + esc(f.plain_en) + "</li>"; }) +
         "<h3>AI impression, written blind</h3><p class=\"small\">A separate reading saw only the findings, never the doctor's impression.</p>" +
-        '<div class="warn">' + (esc(d.ai_impression) || "Not made for this case.") + "</div>" +
+        '<div class="warn" style="white-space:pre-wrap">' + (esc(String(d.ai_impression || "").replace(/\*\*/g, "")) || "Not made for this case.") + "</div>" +
         (d.impression_missing
           ? '<h3 class="abn">No impression printed in this report</h3><p class="small">The AI impression above is the only one. Check it against the images.</p>'
           : "<h3>Doctor's impression as printed</h3><p>" + esc(d.impression_as_written) + "</p>" +
