@@ -33,7 +33,7 @@ css.textContent = "nav{grid-template-columns:repeat(4,minmax(0,1fr))}" +
   ".runsure{font-size:.92rem;color:var(--soft);margin:4px 0 0}.rfind{min-height:44px;margin-top:6px;padding:0 14px;border-radius:22px;border:2px solid var(--green);background:var(--bg);color:var(--green);font:inherit;font-weight:700;cursor:pointer}" +
   ".rnext{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--amberbg);color:var(--ink);font-weight:800;font-size:1.05rem}" +
   ".rpulse{outline:4px solid var(--green);outline-offset:3px;animation:rpulse 1.2s ease-in-out 3}@keyframes rpulse{50%{outline-color:transparent}}@media (prefers-reduced-motion:reduce){.rpulse{animation:none}}" +
-  ".rdisc{font-weight:800;text-align:center;margin:14px 0 4px}.rlinks a{display:block;padding:6px 0;color:var(--green);font-weight:700}";
+  ".rdisc{font-weight:800;text-align:center;margin:14px 0 4px}.rsmall{font-size:.8em;font-weight:400;color:#555;margin:6px 0 0;text-align:center}.rlinks a{display:block;padding:6px 0;color:var(--green);font-weight:700}";
 document.head.appendChild(css);
 
 var tab = document.createElement("button");
@@ -46,7 +46,7 @@ pane.id = "pane-report"; pane.hidden = true;
 pane.innerHTML =
   '<p class="note" id="rIntro"></p><p class="note" id="rTip"></p>' +
   '<p class="qhead" id="rKind"></p><div class="rk" id="rKinds">' +
-  '<button type="button" data-k="rx" aria-pressed="false"></button><button type="button" data-k="blood" aria-pressed="false"></button><button type="button" data-k="xray" aria-pressed="false"></button></div>' +
+  '<button type="button" data-k="rx" aria-pressed="false"></button><button type="button" data-k="blood" aria-pressed="false"></button><button type="button" data-k="xray" aria-pressed="false"></button><button type="button" data-k="strip" aria-pressed="false"></button></div>' +
   '<button type="button" class="go" id="rAdd"></button><input type="file" id="rFile" accept="image/*" capture="environment" hidden>' +
   '<div class="rthumbs" id="rThumbs"></div><p class="note" id="rMax"></p>' +
   '<label class="rconsent"><input type="checkbox" id="rOk"><span id="rConsent"></span></label>' +
@@ -73,7 +73,7 @@ function paint(){
   $("rKind").textContent = r("kind"); $("rConsent").textContent = r("consent"); $("rRead").textContent = r("read");
   $("rMax").textContent = r("max"); $("rPrivacy").textContent = r("privacy"); $("rVoicePriv").textContent = VOICE_URL ? r("voicePrivacy") + " " + r("voicePrivacyAuto") : "";  /* 18 Dec: second sentence added, first kept as it was */
   $("rAdd").textContent = photos.length ? r("more") : r("add");
-  [].forEach.call($("rKinds").children, function(b){ b.textContent = r({rx:"kRx",blood:"kBlood",xray:"kXray"}[b.dataset.k]); });
+  [].forEach.call($("rKinds").children, function(b){ b.textContent = r({rx:"kRx",blood:"kBlood",xray:"kXray",strip:"kStrip"}[b.dataset.k]); });
   drawThumbs(); drawFree(); nextStep(false);
   if (last) draw(last); else if (lastMsg) msg(lastMsg);
 }
@@ -241,16 +241,19 @@ function draw(o, live){
     }).join("") + '</div>';
   }
   if (o.medicines && o.medicines.length){
-    h += '<p class="qhead">' + esc(r("meds")) + '</p>' + o.medicines.map(function(m, i){
-      return '<div class="ritem"><span class="nm">' + esc(m.name) + '</span>' + (m.generic ? ' <span class="src">(' + esc(m.generic) + ')</span>' : '') +
+    var strip = o.kind === "strip";
+    h += '<p class="qhead">' + esc(r(strip ? "medsStrip" : "meds")) + '</p>' + o.medicines.map(function(m, i){
+      /* 19 Dec (Krish): on a strip, a name the reader is not sure of is not shown at all, only "Medicine 1" and the retake line, so the screen never shows a guessed name next to "could not be read". */
+      var hide = strip && !m.sure;
+      return '<div class="ritem"><span class="nm">' + esc(hide ? medOrd(i) : m.name) + '</span>' + (m.generic && !hide ? ' <span class="src">(' + esc(m.generic) + ')</span>' : '') +
         (m.written ? '<div><b>' + esc(r("written")) + '</b> ' + esc(m.written) + '</div>' : '') +
-        '<div>' + esc(m.for_local || m.for_en) + '</div>' + (m.sure ? '' : '<p class="runsure">' + esc(rxUnsure()) + '</p>') +
+        (hide ? '' : '<div>' + esc(m.for_local || m.for_en) + '</div>') + (m.sure ? '' : '<p class="runsure">' + esc(strip ? r("unsureStrip") : rxUnsure()) + '</p>') +
         /* 18 Dec 2026 (Krish's yes): name readable but dose or days doubtful gets its own line. */
         (m.sure && m.dose_sure === false ? '<p class="runsure">' + esc(r("unsureDose") || rxUnsure()) + '</p>' : '') +
         /* 17 Dec 2026: tablets written and days written don't add up (worked out by BAPU's code, not the AI). */
         (m.mismatch ? '<p class="runsure">' + esc(r("mismatch")) + '</p>' : '') +
         /* Thyroid, anti-epileptic and warfarin-type medicines: same brand always, so no cheaper-price button (Krish's rule). */
-        (m.keep_brand ? '<p class="rkeep">' + esc(r("keepBrand")) + '</p>' :
+        (m.keep_brand ? '<p class="rkeep">' + esc(r("keepBrand")) + '</p>' : strip ? stripLine(m, i) :
         '<button type="button" class="rfind" data-m="' + i + '">💊 ' + esc(r("find")) + '</button>') + '</div>';
     }).join("");
   }
@@ -268,8 +271,9 @@ function draw(o, live){
   }
   // 17 Dec 2026 (Krish): no "show this report to your doctor" closing and no "see a doctor" advice; the reading ends with the AI disclaimer. Chemist line stays for prescriptions.
   if (live) h += '<p class="note">' + esc(r("more")) + '</p>';
-  if (o.kind === "rx") h += '<p class="action">' + esc(r("endRx")) + '</p>';
-  h += '<p class="rdisc">' + esc(r("disc")) + '</p></div>';
+  /* 19 Dec (Krish): the chemist line and "AI can make mistakes" are a small-print note at the bottom, not big lines. Same words. */
+  if (o.kind === "rx" || o.kind === "strip") h += '<p class="rsmall">' + esc(r("endRx")) + '</p>';
+  h += '<p class="rsmall">' + esc(r("disc")) + '</p></div>';
   var vn = $("rVoiceNote"), vnText = vn && !vn.hidden ? vn.textContent : "";
   h += '<button type="button" class="go" id="rListen" aria-pressed="' + (talking ? 'true' : 'false') + '">' + esc(r(talking ? "listenStop" : "listen")) + '</button><p class="note voicenote" id="rVoiceNote"' + (vnText ? '' : ' hidden') + '>' + esc(vnText) + '</p>';
   if (!live) h += '<button type="button" class="go" id="rAgain">' + esc(r("again")) + '</button>';
@@ -279,7 +283,9 @@ function draw(o, live){
   if (live) return;
   $("rAgain").onclick = function(){ stopVoice(); last = null; lastMsg = ""; photos = []; $("rOut").innerHTML = ""; paint(); pane.scrollIntoView(); };
   [].forEach.call($("rOut").querySelectorAll(".rfind"), function(b){
-    b.onclick = function(){ var m = o.medicines[+b.dataset.m]; findPrice((m.generic || m.name).replace(/\(.*?\)/g, "")); };
+    b.onclick = function(){ var m = o.medicines[+b.dataset.m];
+      if (o.kind === "strip"){ var x = stripPick(m); if (x) showMed(x); return; }   /* strip: open exactly the medicine BAPU matched */
+      findPrice((m.generic || m.name).replace(/\(.*?\)/g, "")); };
   });
 }
 /* ---- Read aloud, in the reading's language, with the phone's own built-in voice (free, no server, nothing sent).
@@ -378,9 +384,9 @@ function earParts(o, done){
   if (o.kind === "rx" && o.date_written) parts.push(["date", r("dateLbl") + " " + o.date_written + (o.date_sure === false ? " " + rxUnsure() : "")]);
   (o.items || []).forEach(function(it, i){ parts.push(["i" + i, it.name + (it.value ? ", " + it.value : "") + ". " + L(it.local, it.en) + (it.sure ? "" : " " + r("unsure"))]); });
   if (o.medicines && o.medicines.length) parts.push(["mh", r("meds")]);
-  (o.medicines || []).forEach(function(m, i){ if (!m.sure){ parts.push(["m" + i, medOrd(i) + ". " + r("unsureMed")]); return; } /* 18 Dec (Krish): say which medicine by its number, never the guessed name */ parts.push(["m" + i, m.name + ". " + (m.dose_sure === false ? (r("unsureDose") || rxUnsure()) + " " : (m.written ? r("written") + " " + m.written + ". " : "")) + L(m.for_local, m.for_en) + (m.keep_brand ? " " + r("keepBrand") : "") + (m.mismatch ? " " + r("mismatch") : "")]); });
+  (o.medicines || []).forEach(function(m, i){ if (!m.sure){ parts.push(["m" + i, medOrd(i) + ". " + r(o.kind === "strip" ? "unsureStrip" : "unsureMed")]); return; } /* 18 Dec (Krish): say which medicine by its number, never the guessed name */ parts.push(["m" + i, m.name + ". " + (m.dose_sure === false ? (r("unsureDose") || rxUnsure()) + " " : (m.written ? r("written") + " " + m.written + ". " : "")) + L(m.for_local, m.for_en) + (m.keep_brand ? " " + r("keepBrand") : "") + (m.mismatch ? " " + r("mismatch") : "") + (o.kind === "strip" && !m.keep_brand ? " " + stripSay(m) : "")]); });
   if (o.cannot_local || o.cannot_en) parts.push(["c", r("cannot") + " " + L(o.cannot_local, o.cannot_en)]);
-  if (done){ if (o.kind === "rx") parts.push(["end", r("endRx")]); parts.push(["disc", r("disc")]); }
+  if (done){ if (o.kind === "rx" || o.kind === "strip") parts.push(["end", r("endRx")]); parts.push(["disc", r("disc")]); }
   return parts.filter(function(p){ return p[1]; }).map(function(p){
     var t = String(p[1]).trim(); t = /[.?!\u0964:]$/.test(t) ? t : t + ".";
     return [p[0], t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "").replace(/\s+/g, " ")];
@@ -408,6 +414,124 @@ function readAloud(o, live){
   RVoice.speak(first.map(function(p){ return p[1]; }).join(" "), lang(), function(why){ setTalking(false); voiceNote(why === "none" ? "noVoiceAll" : "noLangVoice"); });
 }
 function stopVoice(){ RVoice.stop(); setTalking(false); }
+
+/* ---- Strip scanner (18 Dec 2026, TEST COPY): which medicine in BAPU's own list is EXACTLY what is printed on the strip.
+   BAPU's rule for "same medicine": the same ingredients, the same strength of each, the same form (tablet, capsule,
+   syrup...) and the same release type (SR/ER/XR/MR/CR/PR all count as one). The reader only reads the pack; this code
+   decides, and when anything does not agree it finds nothing (shows less, not more). A brand on the strip that BAPU
+   lists is preferred, so the brand price shown is that brand's own. ---- */
+function sNorm(x){ return String(x || "").toLowerCase().normalize("NFC").replace(/µg|μg/g, "mcg"); }
+function sNums(t){ /* strengths written as numbers, e.g. "50mg and ... 500mg" -> [50,500]; "50/500" -> [50,500] */
+  return (sNorm(t).match(/\d+(?:\.\d+)?/g) || []).map(Number).sort(function(a, b){ return a - b; });
+}
+function sUnits(t){ var out = {}, re = /(\d+(?:\.\d+)?)\s*(mcg|mg|gm|g|ml|iu|%)/g, x; t = sNorm(t);
+  while ((x = re.exec(t))) out[+x[1]] = x[2] === "gm" ? "g" : x[2]; return out; }
+var REL = /\b(sr|er|xr|xl|mr|cr|pr|prolonged|extended|sustained|modified|controlled)\b/;
+var GR = /\b(gastro|enteric|ec|dr|delayed)\b/;
+var ACID = /prazole/;   /* Krish (24 Nov): acid medicines are always gastro-resistant, so a listing that doesn't say so is accepted */
+function sForm(t){ t = sNorm(t);
+  if (/syrup|suspension|solution|drops|liquid|elixir/.test(t)) return "liquid";
+  if (/inject|vial|ampoule/.test(t)) return "inject";
+  if (/cream|ointment|gel\b|lotion/.test(t)) return "skin";
+  if (/inhal|rotacap|respule/.test(t)) return "inhale";
+  if (/capsule|\bcap\b/.test(t)) return "cap";
+  if (/tablet|\btab\b/.test(t)) return "tab";
+  return ""; }
+function sameMed(m, x){
+  var printed = m.name + " " + m.generic, salt = x.s || "";
+  var gen = sNorm(m.generic);
+  if (!/[a-z]{4,}/.test(gen)) return false;                       /* no ingredient printed: we do not guess */
+  var pn = sNums(m.generic).length ? sNums(m.generic) : sNums(m.name), xn = sNums(salt);
+  if (!pn.length || pn.join(",") !== xn.join(",")) return false;   /* every strength must agree, and no extra ingredient */
+  var pu = sUnits(printed), xu = sUnits(salt);
+  for (var k in pu) if (xu[k] && xu[k] !== pu[k]) return false;    /* 50 mcg is not 50 mg */
+  var ings = gen.split(/\s*(?:\+|,|\band\b|\/)\s*/).map(function(p){ return (p.match(/[a-z]{4,}/) || [""])[0]; }).filter(Boolean);
+  var ls = sNorm(salt);
+  if (!ings.length || !ings.every(function(w){ return ls.indexOf(w) >= 0; })) return false;
+  if (REL.test(sNorm(printed)) !== REL.test(ls)) return false;
+  if (!ACID.test(ls) && GR.test(sNorm(printed)) !== GR.test(ls)) return false;
+  /* Different salts of one medicine are different medicines (Krish, 24 Nov: metoprolol succinate is not tartrate). */
+  var SALTS = [["succinate", "tartrate"], ["sodium", "potassium"]], pp = sNorm(printed);
+  for (var g = 0; g < SALTS.length; g++) for (var a = 0; a < 2; a++)
+    if (pp.indexOf(SALTS[g][a]) >= 0 && ls.indexOf(SALTS[g][1 - a]) >= 0 && ls.indexOf(SALTS[g][a]) < 0) return false;
+  var chew = /chewable/;   /* Krish (25 Nov): albendazole 400 chewable = standard; every other chewable stays separate */
+  if (!/albendazole/.test(ls) && chew.test(sNorm(printed)) !== chew.test(ls)) return false;
+  var pf = sForm(printed), xf = sForm(salt) || (x.u === "tab" ? "tab" : x.u === "cap" ? "cap" : "");
+  if (pf && xf && pf !== xf) return false;
+  if (!pf && xf && xf !== "tab" && xf !== "cap") return false;    /* a strip with no form printed is a tablet or capsule */
+  return true;
+}
+var pickCache = {};
+function stripPick(m){
+  if (!m || !m.sure || m.keep_brand || typeof matches !== "function" || typeof pickMed !== "function") return null;
+  var key = m.name + "|" + m.generic; if (key in pickCache) return pickCache[key];
+  var first = sNorm(m.name).split(/[\s\-]+/)[0] || "", seen = [], tries = [m.name, first, m.generic,
+    (sNorm(m.generic).split(/\s*\+\s*/)[0].match(/[a-z]{4,}/) || [""])[0]];
+  tries.forEach(function(q){ if (q && q.length > 2) matches(q).slice(0, 40).forEach(function(x){ if (seen.indexOf(x) < 0) seen.push(x); }); });
+  var ok = seen.filter(function(x){ return sameMed(m, x); });
+  var own = ok.filter(function(x){ return ownBrand(m, x); })[0];
+  return (pickCache[key] = own || ok[0] || null);
+}
+/* Is the brand on the strip the brand of this BAPU row? If not, the row is shown by its generic name, never by another brand's name. */
+function ownBrand(m, x){ var first = sNorm(m.name).split(/[\s\-]+/)[0] || "";
+  return !!first && [x.b || ""].concat(x.a || [], x.bn || []).map(sNorm).some(function(b){ return b.split(/[\s\-]+/)[0] === first; }); }
+function shownName(m, x){ var first = sNorm(m.name).split(/[\s\-]+/)[0] || "";   /* the brand is shown only when it is the strip's own brand */
+  return x.b && first && sNorm(x.b).split(/[\s\-]+/)[0] === first ? x.b : x.s; }
+function stripLine(m, i){
+  if (!m.sure) return "";                                          /* unclear name: no button, no guess */
+  var x = stripPick(m);
+  /* 19 Dec (Krish's phone test): a generic or other-company strip (Davaindia empagliflozin) is never shown as the big brand
+     (Jardiance). Its prices are listed right here, and the brand appears only as a labelled line. The button that opens the
+     brand-based medicine screen stays only for a strip that IS the row's brand (Ecosprin). */
+  if (x && !ownBrand(m, x)) return '<p>' + esc(r("inBapu")) + ' <b>' + esc(shownName(m, x)) + '</b></p>' + (ownCol(m, x) ? ownLines(m, x) : lowLines(x)) + brandLine(x);
+  return x ? '<p>' + esc(r("inBapu")) + ' <b>' + esc(shownName(m, x)) + '</b></p>' + ownLines(m, x) + '<button type="button" class="rfind" data-m="' + i + '">💊 ' + esc(r("find")) + '</button>'
+           : '<p class="runsure">' + esc(r("stripNone")) + '</p>';
+}
+/* 19 Dec (Krish: "Teach it"): the reader also reads the company printed on the strip. When that company has its own
+   price column in BAPU (Jan Aushadhi, Davaindia, Generic Aadhaar, MedPlus own brand, PlatinumRx), the strip is lined up
+   with that company's own price and compared from there, not with the big brand. A branded strip (Ecosprin by USV)
+   is unchanged: it is compared with its brand as before. */
+var COLS = [
+  {p:"j",  c:"Jan Aushadhi",    re:/jan\s*aushadhi|janaushadhi|\bpmbi\b|\bbppi\b|bureau of pharma/},
+  {p:"d",  c:"Davaindia",       re:/dava\s*india|\bzota\b/},
+  {p:"g",  c:"Generic Aadhaar", re:/generic\s*aa?dhaa?r/},
+  {p:"mp", c:"MedPlus",         re:/medplus|optival/, own:"m"},
+  {p:"xp", c:"PlatinumRx",      re:/platinum\s*rx/,  own:"x"}
+];
+function word1(s){ return sNorm(s || "").split(/[\s\-]+/)[0] || ""; }
+function ownCol(m, x){
+  var mk = sNorm(m.maker || ""), first = word1(m.name);
+  for (var i = 0; i < COLS.length; i++){
+    var C = COLS[i]; if (typeof x[C.p] !== "number") continue;
+    if (mk && C.re.test(mk)) return {p:C.p, c:C.c};
+    /* MedPlus or PlatinumRx: the strip's own brand is that column's product (Agivilda M is MedPlus's own),
+       but never the row's big brand, which MedPlus also sells (Ecosprin stays branded). */
+    if (C.own && x[C.own] && first.length >= 4 && word1(x[C.own]) === first && word1(x.b) !== first) return {p:C.p, c:C.c};
+  }
+  return null;
+}
+function perUnit(p, x){ return { p: p.toFixed(2), u: x.u === "cap" ? "capsule" : "tablet" }; }
+function fill(t, o){ return String(t).replace(/\{(\w)\}/g, function(_, k){ return o[k] != null ? o[k] : ""; }); }
+function ownLines(m, x){
+  var C = ownCol(m, x); if (!C) return "";
+  var mine = x[C.p], lower = COLS.filter(function(D){ return D.p !== C.p && typeof x[D.p] === "number" && x[D.p] < mine; })
+    .sort(function(a, b){ return x[a.p] - x[b.p]; }).slice(0, 2);
+  var u = perUnit(mine, x), h = '<p>' + esc(fill(r("yourStrip"), {c:C.c, p:u.p, u:u.u})) + '</p>';
+  lower.forEach(function(D){ var v = perUnit(x[D.p], x); h += '<p>' + esc(fill(r("lowerAt"), {c:D.c, p:v.p, u:v.u})) + '</p>'; });
+  return h + (lower.length ? "" : '<p>' + esc(r("lowestAt")) + '</p>');
+}
+function lowLines(x){
+  var L = COLS.filter(function(D){ return typeof x[D.p] === "number"; }).sort(function(a, b){ return x[a.p] - x[b.p]; }).slice(0, 3);
+  if (!L.length) return "";
+  return '<p>' + esc(r("lowestList")) + '</p>' + L.map(function(D){ var v = perUnit(x[D.p], x); return '<p>' + esc(fill(r("priceAt"), {c:D.c, p:v.p, u:v.u})) + '</p>'; }).join("");
+}
+function brandLine(x){
+  if (!x.b || typeof x.bp !== "number") return "";
+  var v = perUnit(x.bp, x); return '<p class="src">' + esc(fill(r("brandEq"), {b:x.b, p:v.p, u:v.u})) + '</p>';
+}
+function stripSay(m){ var x = stripPick(m); return x ? r("inBapu") + " " + shownName(m, x) + "." : r("stripNone"); }
+function medName(x){ return x.b || x.s; }   /* same as the page's own nameOf, which sits inside its closed block */
+function showMed(x){ openReport(false); $("tab-med").click(); pickMed(x); $("q").scrollIntoView({block:"center"}); }
 
 /* "Find lower price" uses BAPU's existing medicine search, exactly as if the person typed the name. */
 function findPrice(name){
