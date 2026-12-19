@@ -10,7 +10,9 @@ window.config = {
   showStudyList: false,
   maxNumberOfWebWorkers: 3,
   showWarningMessageForCrossOrigin: false,
-  showCPUFallbackMessage: true,
+  showCPUFallbackMessage: false,
+  // No WebGL on this device (old phone, locked-down browser): draw the picture on the CPU instead of leaving it black.
+  useCPURendering: (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })(),
   showLoadingIndicator: true,
   strictZSpacingForVolumeViewport: true,
   maxNumRequests: { interaction: 100, thumbnail: 5, prefetch: 25 },
