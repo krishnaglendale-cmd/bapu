@@ -216,6 +216,15 @@ function readLines(res){
 function voiceWanted(){ try { return localStorage.getItem("bapu-voice") === "1"; } catch(e){ return false; } }
 
 /* ---- showing the answer: the person's language first, English folded below ---- */
+/* 20 Dec 2026 (Krish: "Make it amber"; "Use amber wherever possible. Only when it's not possible, use red"):
+   the "Out of range" tag is amber, not red-pink. Red only where his bands say red: sugar below 70, sugar above 300,
+   BP lower number 100 or more (report-compare.js). The words on the tag are unchanged. "Go to hospital" tags unchanged. */
+function tagClass(it){
+  var b = window.BAPU_CMP && it.value ? window.BAPU_CMP.band(it, null) : null;
+  if (b && b.alert === "red") return "hospital_today";
+  if (it.flag === "doctor_today") return "watch";
+  return it.flag;
+}
 var FL = {ok:"fOk", watch:"fWatch", doctor_today:"fOut", hospital_today:"fHosp", info:"fInfo"}; // 17 Dec: doctor_today label is "Out of range", not "Show a doctor"
 function draw(o, live){
   if (!live && !talking) stopVoice();
@@ -235,7 +244,7 @@ function draw(o, live){
   if (o.items && o.items.length){
     h += '<div>' + o.items.map(function(it){
       return '<div class="ritem"><span class="nm">' + esc(it.name) + '</span>' + (it.value ? ' <span class="vv">' + esc(it.value) + '</span>' : '') +
-        '<span class="rflag ' + esc(it.flag) + '">' + esc(r(FL[it.flag] || "fWatch")) + '</span>' +
+        '<span class="rflag ' + esc(tagClass(it)) + '">' + esc(r(FL[it.flag] || "fWatch")) + '</span>' +
         (it.range ? '<div class="src">' + esc(r("range")) + ' ' + esc(it.range) + '</div>' : '') +
         '<div>' + esc(it.local || it.en) + '</div>' + (it.sure ? '' : '<p class="runsure">' + esc(r("unsure")) + '</p>') + '</div>';
     }).join("") + '</div>';
