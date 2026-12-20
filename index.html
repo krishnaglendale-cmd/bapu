@@ -136,6 +136,9 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 .note{font-size:.92rem;margin:8px 0}
 footer{color:var(--soft);font-size:.85rem;padding-block:20px 32px;border-top:2px solid var(--line);margin-top:20px}
 @media(max-width:420px){.vitals{grid-template-columns:1fr}h1{font-size:1.7rem}}
+.guide .howbox{max-width:640px}.gsec{border-top:2px solid var(--line);padding:12px 0 4px}.gsec h3{margin:0 0 6px;font-size:1.2rem}
+.gsec p{margin:0 0 8px;line-height:1.5}.gsec .speak{margin:2px 0 10px}.gfoot{font-size:.85rem;opacity:.8;border-top:2px solid var(--line);padding-top:10px;margin-top:6px}
+.gfoot p{margin:0 0 4px}.gbtn{margin-left:8px}
 </style>
 </head>
 <body>
@@ -154,11 +157,19 @@ footer{color:var(--soft);font-size:.85rem;padding-block:20px 32px;border-top:2px
   <h2 id="howTitle" data-t="howTitle"></h2>
   <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li><li data-t="how4"></li><li data-t="how5"></li><li data-t="how6"></li></ol>
   <button type="button" class="speak" id="howListen" data-t="speak"></button>
+  <button type="button" class="howbtn gbtn" id="gOpen2"></button>
   <button type="button" class="go" id="howStart" data-t="howStart"></button>
+</div></div>
+<div class="howto guide" id="guide" role="dialog" aria-modal="true" aria-labelledby="gTitle" hidden><div class="howbox">
+  <h2 id="gTitle"></h2>
+  <button type="button" class="speak" id="gAll"></button>
+  <div id="gBody"></div>
+  <div class="gfoot" id="gFoot"></div>
+  <button type="button" class="go" id="gClose"></button>
 </div></div>
 <main class="wrap">
   <button type="button" id="voiceInvite" class="vinvite" data-t="voiceInvite"></button>
-  <button type="button" id="howBtn" class="howbtn" data-t="howBtn"></button>
+  <button type="button" id="howBtn" class="howbtn" data-t="howBtn"></button><button type="button" id="gOpen" class="howbtn gbtn"></button>
   <nav role="tablist">
     <button role="tab" id="tab-med" aria-selected="true"><span class="ic" aria-hidden="true">💊</span><span data-t="tabMed"></span></button>
     <button role="tab" id="tab-o2" aria-selected="false"><span class="ic" aria-hidden="true">🫁</span><span data-t="tabO2"></span></button>
@@ -232,6 +243,7 @@ footer{color:var(--soft);font-size:.85rem;padding-block:20px 32px;border-top:2px
 
 <script src="voice-clips-list.js"></script>
 <script src="voice-clips.js"></script>
+<script src="guide-text.js"></script>
 <script>
 {
 /* ---------- Medicine data: 2321 medicines, built 9 Dec 2026 from the Jan Aushadhi price list (8 Dec), the Generic Aadhaar
@@ -3904,6 +3916,37 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("howto"
 try { if (localStorage.getItem("bapu-howto") !== "1") showHow(); } catch(e) { showHow(); }
 $("bigtext").onclick = () => { const on = document.documentElement.classList.toggle("big"); try{localStorage.setItem("bapu-big", on ? "1" : "0")}catch(e){} applyLang(); };
 
+
+/* ---- 20 Dec 2026: BAPU full guide (live on Krish's yes). Welcome first, then each screen. Text in guide-text.js (7 languages).
+   Each section has its own Read aloud button; "Read the whole guide" reads it all. The sentences are recorded once
+   in Kavitha's voice (Sarvam AI), so playing them sends nothing and uses none of the 200 daily plays. ---- */
+const gData = () => (window.BAPU_GUIDE || {})[lang] || (window.BAPU_GUIDE || {}).en;
+const gLine = x => { if (x[0] !== "@") return x; if (x.indexOf("@rr:") === 0){ const RT = window.BAPU_RT || {}, k = x.slice(4); return (RT[lang] && RT[lang][k]) || (RT.en && RT.en[k]) || ""; } return t(x.slice(1)); };
+const gSec = s => s[0] + ". " + s[1].map(gLine).join(" ");
+const gFootText = () => gData().foot.map(gLine).join(" ");
+function renderGuide(){
+  const g = gData(); if (!g) return;
+  $("gOpen").textContent = g.btn; $("gOpen2").textContent = g.btn;
+  $("gTitle").textContent = g.title; $("gAll").textContent = g.all; $("gClose").textContent = g.close;
+  const body = $("gBody"); body.textContent = "";
+  g.sec.forEach((s, i) => {
+    const sec = document.createElement("section"); sec.className = "gsec";
+    const h = document.createElement("h3"); h.textContent = s[0]; sec.appendChild(h);
+    const b = document.createElement("button"); b.type = "button"; b.className = "speak"; b.textContent = t("speak");
+    b.onclick = () => speak(gSec(gData().sec[i])); sec.appendChild(b);
+    s[1].forEach(x => { const p = document.createElement("p"); p.textContent = gLine(x); sec.appendChild(p); });
+    body.appendChild(sec);
+  });
+  const f = $("gFoot"); f.textContent = ""; g.foot.forEach(x => { const p = document.createElement("p"); p.textContent = gLine(x); f.appendChild(p); });
+}
+function showGuide(){ $("howto").hidden = true; renderGuide(); $("guide").hidden = false; $("guide").scrollTop = 0; $("gAll").focus(); }
+function hideGuide(){ Voice.stop(); $("guide").hidden = true; $("gOpen").focus(); }
+$("gOpen").onclick = showGuide; $("gOpen2").onclick = () => { try{localStorage.setItem("bapu-howto","1")}catch(e){} showGuide(); };
+$("gClose").onclick = hideGuide;
+$("gAll").onclick = () => speak(gData().sec.map(gSec).join(" ") + " " + gFootText());
+document.querySelectorAll(".langs button").forEach(b => b.addEventListener("click", () => setTimeout(renderGuide, 0)));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("guide").hidden) hideGuide(); });
+renderGuide();
 picked = byN(2); $("q").value = nameOf(picked); renderChart();
 document.documentElement.classList.toggle("voice", voiceOn);
 applyLang();
