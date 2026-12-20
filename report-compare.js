@@ -19,9 +19,16 @@
      earlier report, and win over the printed range. mmol/L values get no band (never converted or guessed).
      - Any sugar test (fasting, after food, random) below 70: red, low sugar.
      - Random sugar, known diabetic: up to 200 plain, above 200 amber, above 250 red (his numbers).
-     - Random sugar, not diabetic or not known: above 140 amber, above 200 red. 140 is his upper normal; 200 for red is
-       Claude's pick (200 random is the usual line for diabetes), for Krish to confirm. Not known = the stricter bands. */
-  var SUGAR = { low: 70, diabetic: { amber: 200, red: 250 }, other: { amber: 140, red: 200 } };
+     - Random sugar, not diabetic or not known: above 140 amber with "get checked for diabetes". Never red on one reading:
+       "a single reading can't establish whether he's diabetic... It has to be a series" (Krish, 20 Dec call). He asked
+       for this line, so it is the one place the comparison mentions a doctor. (Red for a very high value, e.g. above 300,
+       is Claude's suggestion, waiting for his yes: set other.red to 300 to switch it on.) */
+  var SUGAR = { low: 70, diabetic: { amber: 200, red: 250 }, other: { amber: 140, red: Infinity } };
+
+  /* Blood pressure, one reading (Krish, 20 Dec call): a raised reading is often anxiety; rest and check again.
+     - systolic 140 or more, or diastolic 90 or more: amber, "rest 10 minutes and check again".
+     - systolic 180 or more, or diastolic 110 or more: red (Claude's line, waiting for his yes). */
+  var BP = { amberSys: 140, amberDia: 90, redSys: 180, redDia: 110 };
   var SUGAR_TESTS = { fbs: 1, ppbs: 1, rbs: 1 };
 
   /* Same test under different printed names. Left side = the name BAPU uses. */
@@ -48,7 +55,8 @@
     ast: ["sgot", "ast", "aspartatetransaminase", "aspartateaminotransferase"],
     vitd: ["vitamind", "vitamind3", "25ohvitamind", "25hydroxyvitamind"],
     b12: ["vitaminb12", "b12", "cyanocobalamin"],
-    ferritin: ["ferritin", "serumferritin"]
+    ferritin: ["ferritin", "serumferritin"],
+    bp: ["bp", "bloodpressure"]
   };
   var ALIAS = {};
   Object.keys(SAME).forEach(function (k) { SAME[k].forEach(function (n) { ALIAS[n] = k; }); });
@@ -90,9 +98,19 @@
     if (k !== "rbs") return null;
     var b = diabetic === true ? SUGAR.diabetic : SUGAR.other;
     if (v.n > b.red) return { alert: "red", note: "sugarHigh" };
-    if (v.n > b.amber) return { alert: "amber", note: "sugarHigh" };
+    if (v.n > b.amber) return { alert: "amber", note: diabetic === true ? "sugarHigh" : "checkDiabetes" };
     return null;
   }
+  /* "150/95 mmHg" -> band or null. */
+  function bpBand(item) {
+    if (key(item.name) !== "bp") return null;
+    var m = String(item.value || "").match(/(\d{2,3})\s*\/\s*(\d{2,3})/); if (!m) return null;
+    var s = +m[1], d = +m[2];
+    if (s >= BP.redSys || d >= BP.redDia) return { alert: "red", note: "bpHigh" };
+    if (s >= BP.amberSys || d >= BP.amberDia) return { alert: "amber", note: "bpRest" };
+    return null;
+  }
+  function band(item, diabetic) { return sugarBand(item, diabetic) || bpBand(item); }
 
   /* One test, old vs new. Returns {name, old, new, change: up|down|same|null, alert: red|amber|null, note} */
   function one(o, nw) {
@@ -120,10 +138,10 @@
     (newer.items || []).forEach(function (it) {
       var k = key(it.name); if (!k || seen[k]) return; seen[k] = 1;
       if (map[k]) {
-        var row = one(map[k], it), band = sugarBand(it, diabetic), v = value(it.value);
-        /* Random sugar in mg/dL: Krish's bands alone decide the colour, not the lab's printed range. */
-        if (k === "rbs" && v && (!v.unit || v.unit === "mg/dl")) { row.alert = band ? band.alert : null; if (band) row.note = band.note; }
-        else if (band && (!row.alert || band.alert === "red")) { row.alert = band.alert; row.note = band.note; }
+        var row = one(map[k], it), bd = band(it, diabetic), v = value(it.value);
+        /* Random sugar in mg/dL and BP: Krish's bands alone decide the colour, not a printed range. */
+        if (k === "bp" || (k === "rbs" && v && (!v.unit || v.unit === "mg/dl"))) { row.alert = bd ? bd.alert : null; if (bd) row.note = bd.note; else if (k === "bp") row.note = ""; }
+        else if (bd && (!row.alert || bd.alert === "red")) { row.alert = bd.alert; row.note = bd.note; }
         out.push(row);
       } else onlyNew.push(it.name);
     });
@@ -145,6 +163,6 @@
   function latestFor(who) { var l = all().filter(function (r) { return r.who === who; }); return l.length ? l[l.length - 1] : null; }
   function wipe() { try { localStorage.removeItem(STORE); } catch (e) {} }
 
-  var api = { RULES: RULES, SUGAR: SUGAR, sugarBand: sugarBand, key: key, value: value, range: range, one: one, compare: compare, all: all, save: save, latestFor: latestFor, wipe: wipe };
+  var api = { RULES: RULES, SUGAR: SUGAR, BP: BP, sugarBand: sugarBand, bpBand: bpBand, band: band, key: key, value: value, range: range, one: one, compare: compare, all: all, save: save, latestFor: latestFor, wipe: wipe };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.BAPU_CMP = api;
 })(this);
