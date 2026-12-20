@@ -3939,7 +3939,7 @@ function renderGuide(){
   });
   const f = $("gFoot"); f.textContent = ""; g.foot.forEach(x => { const p = document.createElement("p"); p.textContent = gLine(x); f.appendChild(p); });
 }
-function showGuide(){ $("howto").hidden = true; renderGuide(); $("guide").hidden = false; $("gClose").focus(); }
+function showGuide(){ $("howto").hidden = true; renderGuide(); $("guide").hidden = false; $("guide").scrollTop = 0; $("gAll").focus(); }
 function hideGuide(){ Voice.stop(); $("guide").hidden = true; $("gOpen").focus(); }
 $("gOpen").onclick = showGuide; $("gOpen2").onclick = () => { try{localStorage.setItem("bapu-howto","1")}catch(e){} showGuide(); };
 $("gClose").onclick = hideGuide;
