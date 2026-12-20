@@ -11,7 +11,8 @@
 (function (root) {
   var RULES = {
     same: 0.02,     // a change smaller than 2% of the old value counts as "same"
-    redFar: 0.20,   // newly out of range by more than 20% of the limit -> red, else amber
+    redFar: Infinity, // Krish, 20 Dec call: "don't cause alarm chaos with red warnings. Use amber. Wherever possible."
+                      // So a value out of its printed range is amber, never red. (It was: more than 20% out -> red.)
     worse: 0.10     // already out, and moved at least 10% further from the limit -> worse (amber; red if also beyond redFar)
   };
 
@@ -27,9 +28,10 @@
 
   /* Blood pressure, one reading (Krish, 20 Dec call): a raised reading is often anxiety; rest and check again, both bands.
      - systolic 140 or more, or diastolic 90 or more: amber.
-     - diastolic 100 or more (Krish, 20 Dec call: "100 or above has to be red"), or systolic 180 or more (Claude's line,
-       waiting for his yes): red. */
-  var BP = { amberSys: 140, amberDia: 90, redSys: 180, redDia: 100 };
+     - diastolic 100 or more (Krish, 20 Dec call: "100 or above has to be red"): red.
+     - systolic 180 or more with diastolic under 100: amber, not red (Krish: "Use amber. Wherever possible. Only when it's
+       not possible, use red"; anxious patients take red very seriously). */
+  var BP = { amberSys: 140, amberDia: 90, redSys: Infinity, redDia: 100 };
   var SUGAR_TESTS = { fbs: 1, ppbs: 1, rbs: 1 };
 
   /* Same test under different printed names. Left side = the name BAPU uses. */
