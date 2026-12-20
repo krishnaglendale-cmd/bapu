@@ -276,17 +276,69 @@ function draw(o, live){
   h += '<p class="rsmall">' + esc(r("disc")) + '</p></div>';
   var vn = $("rVoiceNote"), vnText = vn && !vn.hidden ? vn.textContent : "";
   h += '<button type="button" class="go" id="rListen" aria-pressed="' + (talking ? 'true' : 'false') + '">' + esc(r(talking ? "listenStop" : "listen")) + '</button><p class="note voicenote" id="rVoiceNote"' + (vnText ? '' : ' hidden') + '>' + esc(vnText) + '</p>';
+  /* 20 Dec 2026 (Krish's "go live"): blood report only, a new block under the reading: his sugar and BP colours, and
+     a comparison with an earlier report of the same person kept on this phone (report-compare.js). Added, nothing above changed. */
+  var cmpOn = !live && (o.kind || kind) === "blood" && o.items && o.items.length && window.BAPU_CMP;
+  if (cmpOn) h += '<div class="card" id="rCmp"></div>';
   if (!live) h += '<button type="button" class="go" id="rAgain">' + esc(r("again")) + '</button>';
   $("rOut").innerHTML = h;
+  if (cmpOn) drawCmp(o);
   $("rListen").onclick = function(){ if (talking) return stopVoice(); readAloud(last, streaming); };
   if (!live) voiceFeed(o, true); // a voice already running from the line-by-line reading carries on to the end
   if (live) return;
-  $("rAgain").onclick = function(){ stopVoice(); last = null; lastMsg = ""; photos = []; $("rOut").innerHTML = ""; paint(); pane.scrollIntoView(); };
+  $("rAgain").onclick = function(){ cmpKept = false; stopVoice(); last = null; lastMsg = ""; photos = []; $("rOut").innerHTML = ""; paint(); pane.scrollIntoView(); };
   [].forEach.call($("rOut").querySelectorAll(".rfind"), function(b){
     b.onclick = function(){ var m = o.medicines[+b.dataset.m];
       if (o.kind === "strip"){ var x = stripPick(m); if (x) showMed(x); return; }   /* strip: open exactly the medicine BAPU matched */
       findPrice((m.generic || m.name).replace(/\(.*?\)/g, "")); };
   });
+}
+/* ---- Compare with an earlier report (20 Dec 2026). Kept only on this phone, only after the person taps Keep.
+   Colours and lines are Krish's (report-compare.js has the numbers). Amber wherever possible; red only for sugar
+   below 70 or above 300 and BP lower number 100 or more. ---- */
+var cmpWho = "", cmpDia = {}, cmpKept = false;
+function drawCmp(o){
+  var C = window.BAPU_CMP, box = $("rCmp"); if (!box) return;
+  if (!$("rCmpCss")){ var st = document.createElement("style"); st.id = "rCmpCss";
+    st.textContent = ".rchip{min-height:40px;margin:3px;padding:0 14px;border-radius:20px;border:2px solid var(--green);background:var(--bg);color:var(--green);font:inherit;font-weight:700;cursor:pointer}.rchip[aria-pressed=true]{background:var(--green);color:#fff}#rCmpWho{font:inherit;padding:8px;border:2px solid var(--soft);border-radius:8px;width:60%;margin:6px 0}";
+    document.head.appendChild(st); }
+  /* The answer to "diabetic?" is remembered with the person's kept reports, so it isn't asked every time. */
+  if (cmpWho && cmpDia[cmpWho] === undefined){ var lastKept = C.latestFor(cmpWho); if (lastKept && lastKept.diabetic !== null && lastKept.diabetic !== undefined) cmpDia[cmpWho] = lastKept.diabetic ? "yes" : "no"; }
+  var dia = function(){ var d = cmpDia[cmpWho]; return d === "yes" ? true : d === "no" ? false : null; };
+  var items = o.items.map(function(it){ return { name: it.name, value: it.value, range: it.range }; });
+  var tag = function(alert, note){ return '<span class="rflag ' + (alert === "red" ? "hospital_today" : "watch") + '">' + esc(r(note)) + '</span>'; };
+  var h = '<p class="qhead">' + esc(r("cTitle")) + '</p><p><b>' + esc(r("cWho")) + '</b></p><div>' +
+    ["cMe","cAmma","cAppa"].map(function(k){ return '<button type="button" class="rchip" data-w="' + esc(r(k)) + '" aria-pressed="' + (cmpWho === r(k)) + '">' + esc(r(k)) + '</button>'; }).join("") +
+    '</div><input id="rCmpWho" maxlength="20" autocomplete="off" value="' + esc(cmpWho) + '"><p class="src">' + esc(r("cWhoHint")) + '</p>' +
+    '<p><b>' + esc(r("cDiaQ")) + '</b></p><div>' + [["yes","cYes"],["no","cNo"],["dk","cDk"]].map(function(x){
+      return '<button type="button" class="rchip" data-d="' + x[0] + '" aria-pressed="' + (cmpDia[cmpWho] === x[0]) + '">' + esc(r(x[1])) + '</button>'; }).join("") + '</div>';
+  var bands = items.map(function(it){ var b = C.band(it, dia()); return b ? '<div class="ritem"><span class="nm">' + esc(it.name) + '</span> <span class="vv">' + esc(it.value) + '</span>' + tag(b.alert, b.note) + '</div>' : ''; }).join("");
+  if (bands) h += '<p class="qhead">' + esc(r("cSugarBp")) + '</p>' + bands;
+  if (cmpWho){
+    var list = C.all().filter(function(x){ return x.who === cmpWho; }), old = list.length ? list[list.length - (cmpKept && list.length > 1 ? 2 : 1)] : null;
+    if (cmpKept && list.length < 2) old = null;
+    if (!old) h += '<p class="src">' + esc(r("cNone")) + '</p>';
+    else {
+      var c = C.compare(old, { items: items }, dia());
+      h += '<p class="qhead">' + esc(r("cHead").replace("{d}", old.date || old.saved)) + '</p>' + c.rows.map(function(x){
+        var note = { newout:"cNewout", worse:"cWorse", better:"cBetter", normal:"cNormal", stillout:"cStillout", unit:"cUnit", notnum:"cNotnum", norange:"cNorange" }[x.note] || x.note;
+        var arrow = x.change === "up" ? " ↑" : x.change === "down" ? " ↓" : x.change === "same" ? " (" + r("cSame") + ")" : "";
+        return '<div class="ritem"><span class="nm">' + esc(x.name) + '</span>' + (x.alert ? tag(x.alert, note) : '') + '<div class="vv">' + esc(x.old) + ' → ' + esc(x.now) + esc(arrow) + '</div>' +
+          (!x.alert && note ? '<div class="src">' + esc(r(note)) + '</div>' : '') + '</div>'; }).join("");
+      if (c.onlyNew.length) h += '<p class="src">' + esc(r("cOnlyNew")) + ' ' + esc(c.onlyNew.join(", ")) + '</p>';
+      if (c.onlyOld.length) h += '<p class="src">' + esc(r("cOnlyOld")) + ' ' + esc(c.onlyOld.join(", ")) + '</p>';
+    }
+  }
+  h += cmpKept ? '<p><b>' + esc(r("cKept")) + '</b></p>' : '<button type="button" class="rfind" id="rCmpKeep">' + esc(r("cKeep")) + '</button><p class="src">' + esc(r("cKeepNote")) + '</p>';
+  h += '<p id="rCmpMsg" class="runsure"></p><button type="button" class="rchip" id="rCmpWipe">' + esc(r("cWipe")) + '</button>';
+  box.innerHTML = h;
+  var inp = $("rCmpWho");
+  inp.onchange = function(){ cmpWho = inp.value.trim(); cmpKept = false; drawCmp(o); };
+  [].forEach.call(box.querySelectorAll("[data-w]"), function(b){ b.onclick = function(){ cmpWho = b.dataset.w; cmpKept = false; drawCmp(o); }; });
+  [].forEach.call(box.querySelectorAll("[data-d]"), function(b){ b.onclick = function(){ cmpWho = inp.value.trim() || cmpWho; if (!cmpWho){ $("rCmpMsg").textContent = r("cNeedWho"); inp.focus(); return; } cmpDia[cmpWho] = b.dataset.d; drawCmp(o); }; });
+  var k = $("rCmpKeep"); if (k) k.onclick = function(){ cmpWho = inp.value.trim() || cmpWho; if (!cmpWho){ $("rCmpMsg").textContent = r("cNeedWho"); inp.focus(); return; }
+    C.save({ who: cmpWho, diabetic: dia(), date: new Date().toISOString().slice(0, 10), items: items }); cmpKept = true; drawCmp(o); };
+  $("rCmpWipe").onclick = function(){ C.wipe(); cmpKept = false; drawCmp(o); $("rCmpMsg").textContent = r("cWiped"); };
 }
 /* ---- Read aloud, in the reading's language, with the phone's own built-in voice (free, no server, nothing sent).
    The page's own voice code is sealed inside its script, so this screen has its own small voice helper, RVoice,
