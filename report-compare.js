@@ -31,7 +31,8 @@
      - diastolic 100 or more (Krish, 20 Dec call: "100 or above has to be red"): red.
      - systolic 140 or more, including 180 and above: amber, "rest 10 minutes and check again" (Krish, 20 Dec call 05:19:
        "amber 180 for systolic, and diastolic above 100... red"). This replaces his 05:13 "180... go to hospital".
-       The hospital line (bpHosp) is kept in the text file, unused. */
+       180 or more gets its own line: if still that high after the recheck, meet a doctor as soon as possible (05:21:
+       "Go and meet a doctor as fast as possible, ASAP"). The hospital line (bpHosp) is kept in the text file, unused. */
   var BP = { amberSys: 140, amberDia: 90, redSys: Infinity, redDia: 100 };
   var SUGAR_TESTS = { fbs: 1, ppbs: 1, rbs: 1 };
 
@@ -99,14 +100,14 @@
     var k = key(item.name); if (!SUGAR_TESTS[k]) return null;
     var v = value(item.value); if (!v || (v.unit && v.unit !== "mg/dl")) return null;
     if (v.n < SUGAR.low) return { alert: "red", note: "sugarLow" };
-    /* Fasting sugar in someone not known to be diabetic (Krish, 20 Dec call: "FBS above 170, 180 and the person is not
-       diabetic... we'll have to check it again"): above the printed upper limit (100 if none) = amber with the check line,
-       red only above 300. A known diabetic's fasting sugar keeps the lab's printed range (fasting 168 stays red). */
-    if (k === "fbs") {
-      if (diabetic === true) return null;
-      var r = range(item.range), top = r && r.hi !== null ? r.hi : 100;
+    /* Fasting and after-food sugar (Krish, 20 Dec call). Above the printed upper limit (fasting 100, after food 140 if none
+       is printed): amber with "check again" ("I told you amber. And double check again"); red only above 300.
+       Not diabetic or not known: the line asks them to get checked for diabetes ("FBS above 170, 180 and the person is not
+       diabetic... we'll have to check it again"). Known diabetic: "Sugar is high. Check again." */
+    if (k === "fbs" || k === "ppbs") {
+      var r = range(item.range), top = r && r.hi !== null ? r.hi : (k === "fbs" ? 100 : 140);
       if (v.n > SUGAR.other.red) return { alert: "red", note: "sugarHigh" };
-      return v.n > top ? { alert: "amber", note: "checkDiabetes" } : null;
+      return v.n > top ? { alert: "amber", note: diabetic === true ? "sugarHigh" : "checkDiabetes" } : null;
     }
     if (k !== "rbs") return null;
     var b = diabetic === true ? SUGAR.diabetic : SUGAR.other;
@@ -121,6 +122,7 @@
     var s = +m[1], d = +m[2];
     if (s >= BP.redSys) return { alert: "red", note: "bpHosp" };
     if (d >= BP.redDia) return { alert: "red", note: "bpHigh" };
+    if (s >= 180) return { alert: "amber", note: "bp180" };
     if (s >= BP.amberSys || d >= BP.amberDia) return { alert: "amber", note: "bpRest" };
     return null;
   }
@@ -154,7 +156,8 @@
       if (map[k]) {
         var row = one(map[k], it), bd = band(it, diabetic), v = value(it.value);
         /* Random sugar in mg/dL and BP: Krish's bands alone decide the colour, not a printed range. */
-        if (k === "bp" || ((k === "rbs" || (k === "fbs" && diabetic !== true)) && v && (!v.unit || v.unit === "mg/dl"))) { row.alert = bd ? bd.alert : null; if (bd) row.note = bd.note; else if (k === "bp") row.note = ""; }
+        /* BP and sugar in mg/dL: Krish's bands alone decide the colour and the line, not the comparison. */
+        if (k === "bp" || (SUGAR_TESTS[k] && v && (!v.unit || v.unit === "mg/dl"))) { row.alert = bd ? bd.alert : null; row.note = bd ? bd.note : (row.note === "better" ? "better" : ""); }
         else if (bd && (!row.alert || bd.alert === "red")) { row.alert = bd.alert; row.note = bd.note; }
         out.push(row);
       } else onlyNew.push(it.name);
