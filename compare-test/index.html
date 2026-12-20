@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAPU report comparison TEST</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon-192.png">
+<style>
+/* TEST PAGE ONLY (20 Dec 2026). Made-up reports. The live BAPU screens do not link here. */
+:root{--g:#0b5a31;--ink:#1b1b1b;--soft:#666;--bg:#f5f7f5;--redbg:#fde2e0;--red:#b3261e;--amberbg:#fff1c9;--amber:#8a5a00}
+body{margin:0;font:17px/1.5 system-ui,sans-serif;color:var(--ink);background:#fff}
+header{background:var(--g);color:#fff;padding:12px 16px}h1{font-size:1.15rem;margin:0}
+main{max-width:640px;margin:auto;padding:12px 16px 40px}
+.langs button,.chip{border:2px solid var(--g);background:#fff;color:var(--g);border-radius:20px;padding:4px 12px;margin:2px;font:inherit;font-weight:700}
+.langs button.on,.chip.on{background:var(--g);color:#fff}
+.card{background:var(--bg);border-radius:12px;padding:12px;margin:12px 0}
+.big{display:block;width:100%;margin:8px 0;padding:12px;border:0;border-radius:10px;background:var(--g);color:#fff;font:inherit;font-weight:800}
+.big.ghost{background:#fff;color:var(--g);border:2px solid var(--g)}
+input{font:inherit;padding:8px;border:2px solid #bbb;border-radius:8px;width:60%}
+.row{padding:8px 10px;border-radius:8px;margin:6px 0;background:#fff;border:1px solid #ddd}
+.row.red{background:var(--redbg);border-color:var(--red)}.row.amber{background:var(--amberbg);border-color:var(--amber)}
+.nm{font-weight:800}.vv{font-variant-numeric:tabular-nums}.src{color:var(--soft);font-size:.9rem}
+.tag{display:inline-block;font-size:.8rem;font-weight:800;padding:1px 8px;border-radius:6px;margin-left:6px}
+.red .tag{background:var(--red);color:#fff}.amber .tag{background:var(--amber);color:#fff}
+.note{font-size:.92rem;color:var(--soft)}.warn{background:var(--amberbg);padding:6px 10px;border-radius:8px;color:var(--ink)}
+.disc{margin-top:20px;font-size:.85rem;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><h1 id="t-title"></h1></header>
+<main>
+<div class="langs"><button data-l="kn">ಕನ್ನಡ</button><button data-l="hi">हिंदी</button><button data-l="en">English</button></div>
+<p class="note warn" id="t-demo"></p>
+<div class="card">
+  <p><b id="t-who"></b></p>
+  <div><span class="chip" data-w="Me">Me</span><span class="chip" data-w="Amma" id="c-amma"></span><span class="chip" data-w="Appa" id="c-appa"></span></div>
+  <p><input id="who" maxlength="20" autocomplete="off"></p>
+  <p class="note" id="t-whoHint"></p>
+  <p><b id="t-diaQ"></b></p>
+  <div><span class="chip dia" data-d="yes" id="d-yes"></span><span class="chip dia" data-d="no" id="d-no"></span><span class="chip dia" data-d="dk" id="d-dk"></span></div>
+  <p class="note" id="t-diaHint"></p>
+</div>
+<button class="big ghost" id="s1"></button>
+<button class="big ghost" id="s2"></button>
+<div id="out"></div>
+<button class="big ghost" id="wipe" style="margin-top:28px"></button>
+<p class="note" id="wiped"></p>
+<p class="disc" id="t-disc"></p>
+</main>
+<script src="../report-compare.js"></script>
+<script>
+/* Kannada and Hindi drafted by Claude, not natively checked. Tamil, Telugu, Malayalam, Marathi still to write before live. */
+var T = {
+ en:{title:"Compare with an earlier report (TEST)",demo:"Made-up sample reports, not real ones. Test page only.",who:"Whose report is this?",whoHint:"A short name like Me, Amma or Appa. A report is compared only with an earlier one under the same name.",amma:"Amma",appa:"Appa",
+  s1:"Read sample report: 12 Mar 2026",s2:"Read sample report: 15 Dec 2026",read:"Report of {d}",keep:"Keep this report on this phone",keepNote:"Only the test values and the date are kept, on this phone. The photo is not kept. Nothing is sent anywhere.",kept:"Kept on this phone.",
+  needWho:"First write whose report this is.",cmpHead:"Compared with the report of {d}",none:"No earlier report under this name. Keep this one, and the next report will be compared with it.",
+  newout:"Now out of range",worse:"Further out of range than last time",better:"Better than last time",normal:"Normal both times",stillout:"Still out of range, about the same",unit:"Different units, can't compare",notnum:"Not a number, not compared",norange:"No normal range printed",same:"about the same",
+  onlyNew:"Only in the new report:",onlyOld:"Only in the earlier report:",range:"Normal:",wipe:"Delete all saved reports on this phone",wiped:"Deleted.",disc:"AI can make mistakes.",diaQ:"Is this person diabetic?",yes:"Yes",no:"No",dk:"Don't know",diaHint:"If the prescription says DM1 or DM2, BAPU will know this by itself later. This question is asked only when it isn't written.",sugarLow:"Sugar is low",sugarHigh:"Sugar is high"},
+ kn:{title:"ಹಳೆಯ ರಿಪೋರ್ಟ್ ಜೊತೆ ಹೋಲಿಸಿ (TEST)",demo:"ಇವು made-up sample ರಿಪೋರ್ಟ್. ನಿಜವಾದವು ಅಲ್ಲ. Test page ಮಾತ್ರ.",who:"ಇದು ಯಾರ ರಿಪೋರ್ಟ್?",whoHint:"Me, ಅಮ್ಮ, ಅಪ್ಪ ತರ ಒಂದು ಚಿಕ್ಕ ಹೆಸರು. ಅದೇ ಹೆಸರಿನ ಹಳೆಯ ರಿಪೋರ್ಟ್ ಜೊತೆ ಮಾತ್ರ ಹೋಲಿಸ್ತೀವಿ.",amma:"ಅಮ್ಮ",appa:"ಅಪ್ಪ",
+  s1:"Sample ರಿಪೋರ್ಟ್ ಓದಿ: 12 Mar 2026",s2:"Sample ರಿಪೋರ್ಟ್ ಓದಿ: 15 Dec 2026",read:"{d} ರಿಪೋರ್ಟ್",keep:"ಈ ರಿಪೋರ್ಟ್ ಈ ಫೋನ್‌ನಲ್ಲಿ ಇಟ್ಕೊಳ್ಳಿ",keepNote:"Test values ಮತ್ತು date ಮಾತ್ರ ಈ ಫೋನ್‌ನಲ್ಲಿ ಇರುತ್ತೆ. ಫೋಟೋ ಇಟ್ಕೊಳ್ಳಲ್ಲ. ಎಲ್ಲೂ ಕಳುಹಿಸಲ್ಲ.",kept:"ಈ ಫೋನ್‌ನಲ್ಲಿ ಇಟ್ಕೊಂಡಿದೀವಿ.",
+  needWho:"ಮೊದಲು ಇದು ಯಾರ ರಿಪೋರ್ಟ್ ಅಂತ ಬರೆಯಿರಿ.",cmpHead:"{d} ರಿಪೋರ್ಟ್ ಜೊತೆ ಹೋಲಿಕೆ",none:"ಈ ಹೆಸರಿಗೆ ಹಳೆಯ ರಿಪೋರ್ಟ್ ಇಲ್ಲ. ಇದನ್ನ ಇಟ್ಕೊಳ್ಳಿ, ಮುಂದಿನ ರಿಪೋರ್ಟ್ ಇದರ ಜೊತೆ ಹೋಲಿಸ್ತೀವಿ.",
+  newout:"ಈಗ range ಹೊರಗೆ ಹೋಗಿದೆ",worse:"ಹೋದ ಸಲಕ್ಕಿಂತ ಇನ್ನೂ ಹೊರಗೆ ಹೋಗಿದೆ",better:"ಹೋದ ಸಲಕ್ಕಿಂತ ಚೆನ್ನಾಗಿದೆ",normal:"ಎರಡೂ ಸಲ ಸರಿ ಇದೆ",stillout:"ಇನ್ನೂ range ಹೊರಗೆ, ಹೆಚ್ಚು ಕಮ್ಮಿ ಅಷ್ಟೇ",unit:"Unit ಬೇರೆ ಇದೆ, ಹೋಲಿಸೋಕೆ ಆಗಲ್ಲ",notnum:"Number ಅಲ್ಲ, ಹೋಲಿಸಿಲ್ಲ",norange:"Normal range ಪ್ರಿಂಟ್ ಆಗಿಲ್ಲ",same:"ಹೆಚ್ಚು ಕಮ್ಮಿ ಅಷ್ಟೇ",
+  onlyNew:"ಹೊಸ ರಿಪೋರ್ಟ್‌ನಲ್ಲಿ ಮಾತ್ರ:",onlyOld:"ಹಳೆಯ ರಿಪೋರ್ಟ್‌ನಲ್ಲಿ ಮಾತ್ರ:",range:"Normal:",wipe:"ಈ ಫೋನ್‌ನಲ್ಲಿರೋ ಎಲ್ಲಾ ರಿಪೋರ್ಟ್ ಡಿಲೀಟ್ ಮಾಡಿ",wiped:"ಡಿಲೀಟ್ ಆಯ್ತು.",disc:"AI ತಪ್ಪು ಮಾಡಬಹುದು.",diaQ:"ಇವರಿಗೆ sugar (diabetes) ಇದೆಯಾ?",yes:"ಹೌದು",no:"ಇಲ್ಲ",dk:"ಗೊತ್ತಿಲ್ಲ",diaHint:"Prescription ನಲ್ಲಿ DM1 ಅಥವಾ DM2 ಅಂತ ಇದ್ರೆ, ಮುಂದೆ BAPU ತಾನೇ ತಿಳ್ಕೊಳ್ಳುತ್ತೆ. ಬರೆದಿಲ್ಲ ಅಂದ್ರೆ ಮಾತ್ರ ಈ ಪ್ರಶ್ನೆ.",sugarLow:"Sugar ಕಡಿಮೆ ಇದೆ",sugarHigh:"Sugar ಜಾಸ್ತಿ ಇದೆ"},
+ hi:{title:"पुरानी रिपोर्ट से मिलाएँ (TEST)",demo:"ये made-up sample रिपोर्ट हैं, असली नहीं। सिर्फ़ test page.",who:"यह किसकी रिपोर्ट है?",whoHint:"Me, माँ, पापा जैसा छोटा नाम। उसी नाम की पुरानी रिपोर्ट से ही मिलाया जाएगा।",amma:"माँ",appa:"पापा",
+  s1:"Sample रिपोर्ट पढ़ें: 12 Mar 2026",s2:"Sample रिपोर्ट पढ़ें: 15 Dec 2026",read:"{d} की रिपोर्ट",keep:"यह रिपोर्ट इस फोन में रखें",keepNote:"सिर्फ़ test values और तारीख इस फोन में रहेंगी। फोटो नहीं रखी जाती। कहीं भेजा नहीं जाता।",kept:"इस फोन में रख ली।",
+  needWho:"पहले लिखिए यह किसकी रिपोर्ट है।",cmpHead:"{d} की रिपोर्ट से तुलना",none:"इस नाम की कोई पुरानी रिपोर्ट नहीं है। इसे रख लीजिए, अगली रिपोर्ट इससे मिलाई जाएगी।",
+  newout:"अब range से बाहर",worse:"पिछली बार से और ज़्यादा बाहर",better:"पिछली बार से बेहतर",normal:"दोनों बार ठीक",stillout:"अब भी range से बाहर, लगभग उतना ही",unit:"Unit अलग है, मिला नहीं सकते",notnum:"Number नहीं है, मिलाया नहीं",norange:"Normal range छपी नहीं है",same:"लगभग उतना ही",
+  onlyNew:"सिर्फ़ नई रिपोर्ट में:",onlyOld:"सिर्फ़ पुरानी रिपोर्ट में:",range:"Normal:",wipe:"इस फोन की सारी रखी रिपोर्ट मिटाएँ",wiped:"मिटा दी।",disc:"AI गलती कर सकता है।",diaQ:"क्या इन्हें sugar (diabetes) है?",yes:"हाँ",no:"नहीं",dk:"पता नहीं",diaHint:"Prescription में DM1 या DM2 लिखा हो तो आगे BAPU खुद समझ लेगा। लिखा न हो तभी यह सवाल पूछा जाता है।",sugarLow:"Sugar कम है",sugarHigh:"Sugar ज़्यादा है"}
+};
+var SAMPLES = {
+ s1:{date:"12 Mar 2026",items:[{name:"HbA1c",value:"7.2 %",range:"below 5.7"},{name:"Fasting blood sugar",value:"132 mg/dL",range:"70-100"},{name:"Haemoglobin",value:"12.4 g/dL",range:"12-15"},{name:"Serum creatinine",value:"0.9 mg/dL",range:"0.6-1.1"},{name:"LDL cholesterol",value:"128 mg/dL",range:"below 100"},{name:"TSH",value:"2.1 µIU/mL",range:"0.4-4.0"},{name:"Random blood sugar",value:"182 mg/dL",range:"70-140"}]},
+ s2:{date:"15 Dec 2026",items:[{name:"Glycated Haemoglobin (HbA1c)",value:"8.6 %",range:"<5.7"},{name:"FBS",value:"168 mg/dL",range:"70-100"},{name:"Hemoglobin",value:"11.2 g/dL",range:"12-15"},{name:"Creatinine",value:"1.0 mg/dL",range:"0.6-1.1"},{name:"LDL",value:"98 mg/dL",range:"<100"},{name:"Vitamin D",value:"18 ng/mL",range:"30-100"},{name:"RBS",value:"238 mg/dL",range:"70-140"}]}
+};
+var L = "kn", cur = null, curKey = "", DIA = {};
+function dia(){ var d = DIA[who()]; return d === "yes" ? true : d === "no" ? false : null; }
+function t(k){ return (T[L] && T[L][k]) || T.en[k] || ""; }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function who(){ return document.getElementById("who").value.trim(); }
+function texts(){
+  document.documentElement.lang = L;
+  ["title","demo","who","whoHint","disc","diaQ","diaHint"].forEach(function(k){ document.getElementById("t-" + k).textContent = t(k); });
+  ["yes","no","dk"].forEach(function(k){ var c = document.getElementById("d-" + k); c.textContent = t(k); c.classList.toggle("on", DIA[who()] === k); });
+  document.getElementById("c-amma").textContent = t("amma"); document.getElementById("c-appa").textContent = t("appa");
+  document.getElementById("s1").textContent = t("s1"); document.getElementById("s2").textContent = t("s2"); document.getElementById("wipe").textContent = t("wipe");
+  [].forEach.call(document.querySelectorAll(".langs button"), function(b){ b.classList.toggle("on", b.dataset.l === L); });
+  if (cur) show();
+}
+function show(kept){
+  var h = '<div class="card"><p class="nm">' + esc(t("read").replace("{d}", cur.date)) + '</p>' + cur.items.map(function(i){
+    var b = BAPU_CMP.sugarBand(i, dia());
+    return '<div class="row ' + (b ? b.alert : '') + '"><span class="nm">' + esc(i.name) + '</span> <span class="vv">' + esc(i.value) + '</span>' + (b ? '<span class="tag">' + esc(t(b.note)) + '</span>' : '') + '<div class="src">' + esc(t("range")) + ' ' + esc(i.range) + '</div></div>'; }).join("");
+  h += kept ? '<p><b>' + esc(t("kept")) + '</b></p>' : '<button class="big" id="keep">' + esc(t("keep")) + '</button><p class="note">' + esc(t("keepNote")) + '</p>';
+  h += '</div>';
+  var w = who(), old = w ? BAPU_CMP.latestFor(w) : null;
+  if (kept && old && old.date === cur.date) { var all = BAPU_CMP.all().filter(function(r){ return r.who === w; }); old = all.length > 1 ? all[all.length - 2] : null; }
+  if (w) {
+    if (!old) h += '<p class="note">' + esc(t("none")) + '</p>';
+    else {
+      var c = BAPU_CMP.compare(old, cur, dia());
+      h += '<div class="card"><p class="nm">' + esc(t("cmpHead").replace("{d}", old.date || old.saved)) + '</p>' + c.rows.map(function(r){
+        var arrow = r.change === "up" ? " ↑" : r.change === "down" ? " ↓" : r.change === "same" ? " (" + t("same") + ")" : "";
+        return '<div class="row ' + (r.alert || "") + '"><span class="nm">' + esc(r.name) + '</span>' + (r.alert ? '<span class="tag">' + esc(t(r.note)) + '</span>' : '') +
+          '<div class="vv">' + esc(r.old) + ' → ' + esc(r.now) + esc(arrow) + '</div>' + (r.alert ? '' : '<div class="src">' + esc(t(r.note)) + '</div>') +
+          (r.range ? '<div class="src">' + esc(t("range")) + ' ' + esc(r.range) + '</div>' : '') + '</div>'; }).join("");
+      if (c.onlyNew.length) h += '<p class="src">' + esc(t("onlyNew")) + ' ' + esc(c.onlyNew.join(", ")) + '</p>';
+      if (c.onlyOld.length) h += '<p class="src">' + esc(t("onlyOld")) + ' ' + esc(c.onlyOld.join(", ")) + '</p>';
+      h += '</div>';
+    }
+  }
+  document.getElementById("out").innerHTML = h;
+  var k = document.getElementById("keep");
+  if (k) k.onclick = function(){ if (!who()) { alertWho(); return; } BAPU_CMP.save({ who: who(), diabetic: dia(), date: cur.date, items: cur.items }); show(true); };
+}
+function alertWho(){ var o = document.getElementById("out"); o.insertAdjacentHTML("afterbegin", '<p class="note warn">' + esc(t("needWho")) + '</p>'); document.getElementById("who").focus(); }
+[].forEach.call(document.querySelectorAll(".langs button"), function(b){ b.onclick = function(){ L = b.dataset.l; texts(); }; });
+[].forEach.call(document.querySelectorAll(".chip.dia"), function(c){ c.onclick = function(){ if (!who()) { alertWho(); return; } DIA[who()] = c.dataset.d; texts(); }; });
+[].forEach.call(document.querySelectorAll(".chip:not(.dia)"), function(c){ c.onclick = function(){ document.getElementById("who").value = c.textContent; texts(); }; });
+document.getElementById("who").oninput = function(){ texts(); };
+["s1","s2"].forEach(function(id){ document.getElementById(id).onclick = function(){ cur = SAMPLES[id]; curKey = id; document.getElementById("wiped").textContent = ""; show(); }; });
+document.getElementById("wipe").onclick = function(){ BAPU_CMP.wipe(); document.getElementById("wiped").textContent = t("wiped"); if (cur) show(); };
+texts();
+</script>
+</body>
+</html>
