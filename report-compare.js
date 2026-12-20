@@ -18,12 +18,12 @@
   /* Blood sugar bands in mg/dL (Krish, 20 Dec 2026 call). These apply to the new value on its own, with or without an
      earlier report, and win over the printed range. mmol/L values get no band (never converted or guessed).
      - Any sugar test (fasting, after food, random) below 70: red, low sugar.
-     - Random sugar, known diabetic: up to 200 plain, above 200 amber, above 250 red (his numbers).
+     - Random sugar, known diabetic: up to 200 plain, above 200 amber, above 300 red (his numbers, 20 Dec call: "250 in amber. And above 300 in red").
      - Random sugar, not diabetic or not known: above 140 amber with "get checked for diabetes". Never red on one reading:
        "a single reading can't establish whether he's diabetic... It has to be a series" (Krish, 20 Dec call). He asked
        for this line, so it is the one place the comparison mentions a doctor. Above 300: red even on one reading
        (Krish, 20 Dec call: "300... keep it in red only"). */
-  var SUGAR = { low: 70, diabetic: { amber: 200, red: 250 }, other: { amber: 140, red: 300 } };
+  var SUGAR = { low: 70, diabetic: { amber: 200, red: 300 }, other: { amber: 140, red: 300 } };
 
   /* Blood pressure, one reading (Krish, 20 Dec call): a raised reading is often anxiety; rest and check again, both bands.
      - systolic 140 or more, or diastolic 90 or more: amber.
