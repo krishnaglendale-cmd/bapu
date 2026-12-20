@@ -27,8 +27,9 @@
 
   /* Blood pressure, one reading (Krish, 20 Dec call): a raised reading is often anxiety; rest and check again, both bands.
      - systolic 140 or more, or diastolic 90 or more: amber.
-     - diastolic above 95 (his words: "above 95, 100 has to be in red"), or systolic 180 or more (Claude's line): red. */
-  var BP = { amberSys: 140, amberDia: 90, redSys: 180, redDia: 96 };
+     - diastolic 100 or more (Krish, 20 Dec call: "100 or above has to be red"), or systolic 180 or more (Claude's line,
+       waiting for his yes): red. */
+  var BP = { amberSys: 140, amberDia: 90, redSys: 180, redDia: 100 };
   var SUGAR_TESTS = { fbs: 1, ppbs: 1, rbs: 1 };
 
   /* Same test under different printed names. Left side = the name BAPU uses. */
@@ -95,6 +96,15 @@
     var k = key(item.name); if (!SUGAR_TESTS[k]) return null;
     var v = value(item.value); if (!v || (v.unit && v.unit !== "mg/dl")) return null;
     if (v.n < SUGAR.low) return { alert: "red", note: "sugarLow" };
+    /* Fasting sugar in someone not known to be diabetic (Krish, 20 Dec call: "FBS above 170, 180 and the person is not
+       diabetic... we'll have to check it again"): above the printed upper limit (100 if none) = amber with the check line,
+       red only above 300. A known diabetic's fasting sugar keeps the lab's printed range (fasting 168 stays red). */
+    if (k === "fbs") {
+      if (diabetic === true) return null;
+      var r = range(item.range), top = r && r.hi !== null ? r.hi : 100;
+      if (v.n > SUGAR.other.red) return { alert: "red", note: "sugarHigh" };
+      return v.n > top ? { alert: "amber", note: "checkDiabetes" } : null;
+    }
     if (k !== "rbs") return null;
     var b = diabetic === true ? SUGAR.diabetic : SUGAR.other;
     if (v.n > b.red) return { alert: "red", note: "sugarHigh" };
@@ -140,7 +150,7 @@
       if (map[k]) {
         var row = one(map[k], it), bd = band(it, diabetic), v = value(it.value);
         /* Random sugar in mg/dL and BP: Krish's bands alone decide the colour, not a printed range. */
-        if (k === "bp" || (k === "rbs" && v && (!v.unit || v.unit === "mg/dl"))) { row.alert = bd ? bd.alert : null; if (bd) row.note = bd.note; else if (k === "bp") row.note = ""; }
+        if (k === "bp" || ((k === "rbs" || (k === "fbs" && diabetic !== true)) && v && (!v.unit || v.unit === "mg/dl"))) { row.alert = bd ? bd.alert : null; if (bd) row.note = bd.note; else if (k === "bp") row.note = ""; }
         else if (bd && (!row.alert || bd.alert === "red")) { row.alert = bd.alert; row.note = bd.note; }
         out.push(row);
       } else onlyNew.push(it.name);
