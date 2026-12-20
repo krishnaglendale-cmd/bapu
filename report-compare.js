@@ -29,9 +29,10 @@
   /* Blood pressure, one reading (Krish, 20 Dec call): a raised reading is often anxiety; rest and check again, both bands.
      - systolic 140 or more, or diastolic 90 or more: amber.
      - diastolic 100 or more (Krish, 20 Dec call: "100 or above has to be red"): red.
-     - systolic 180 or more: red, "check again; if still 180 or more, go to the hospital today" (Krish, 20 Dec call:
-       "180... check it again and immediately... ask them to go to hospital"). Otherwise amber wherever possible. */
-  var BP = { amberSys: 140, amberDia: 90, redSys: 180, redDia: 100 };
+     - systolic 140 or more, including 180 and above: amber, "rest 10 minutes and check again" (Krish, 20 Dec call 05:19:
+       "amber 180 for systolic, and diastolic above 100... red"). This replaces his 05:13 "180... go to hospital".
+       The hospital line (bpHosp) is kept in the text file, unused. */
+  var BP = { amberSys: 140, amberDia: 90, redSys: Infinity, redDia: 100 };
   var SUGAR_TESTS = { fbs: 1, ppbs: 1, rbs: 1 };
 
   /* Same test under different printed names. Left side = the name BAPU uses. */
