@@ -21,14 +21,14 @@
      - Random sugar, known diabetic: up to 200 plain, above 200 amber, above 250 red (his numbers).
      - Random sugar, not diabetic or not known: above 140 amber with "get checked for diabetes". Never red on one reading:
        "a single reading can't establish whether he's diabetic... It has to be a series" (Krish, 20 Dec call). He asked
-       for this line, so it is the one place the comparison mentions a doctor. (Red for a very high value, e.g. above 300,
-       is Claude's suggestion, waiting for his yes: set other.red to 300 to switch it on.) */
-  var SUGAR = { low: 70, diabetic: { amber: 200, red: 250 }, other: { amber: 140, red: Infinity } };
+       for this line, so it is the one place the comparison mentions a doctor. Above 300: red even on one reading
+       (Krish, 20 Dec call: "300... keep it in red only"). */
+  var SUGAR = { low: 70, diabetic: { amber: 200, red: 250 }, other: { amber: 140, red: 300 } };
 
-  /* Blood pressure, one reading (Krish, 20 Dec call): a raised reading is often anxiety; rest and check again.
-     - systolic 140 or more, or diastolic 90 or more: amber, "rest 10 minutes and check again".
-     - systolic 180 or more, or diastolic 110 or more: red (Claude's line, waiting for his yes). */
-  var BP = { amberSys: 140, amberDia: 90, redSys: 180, redDia: 110 };
+  /* Blood pressure, one reading (Krish, 20 Dec call): a raised reading is often anxiety; rest and check again, both bands.
+     - systolic 140 or more, or diastolic 90 or more: amber.
+     - diastolic above 95 (his words: "above 95, 100 has to be in red"), or systolic 180 or more (Claude's line): red. */
+  var BP = { amberSys: 140, amberDia: 90, redSys: 180, redDia: 96 };
   var SUGAR_TESTS = { fbs: 1, ppbs: 1, rbs: 1 };
 
   /* Same test under different printed names. Left side = the name BAPU uses. */
