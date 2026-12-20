@@ -1,5 +1,5 @@
-/* BAPU offline copy. Version rr1912s. Keeps only the site's own files on the phone. */
-const C = "bapu-rr1912s", FILES = ["./", "index.html", "zxing.min.js", "report-reader-text.js", "report-reader.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "preview.png"];
+/* BAPU offline copy. Version vc2012a. Keeps only the site's own files on the phone. */
+const C = "bapu-vc2012a", FILES = ["./", "index.html", "zxing.min.js", "report-reader-text.js", "report-reader.js", "voice-clips.js", "voice-clips-list.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "preview.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

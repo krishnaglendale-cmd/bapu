@@ -153,6 +153,7 @@ footer{color:var(--soft);font-size:.85rem;padding-block:20px 32px;border-top:2px
 <div class="howto" id="howto" role="dialog" aria-modal="true" aria-labelledby="howTitle" hidden><div class="howbox">
   <h2 id="howTitle" data-t="howTitle"></h2>
   <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li><li data-t="how4"></li><li data-t="how5"></li><li data-t="how6"></li></ol>
+  <button type="button" class="speak" id="howListen" data-t="speak"></button>
   <button type="button" class="go" id="howStart" data-t="howStart"></button>
 </div></div>
 <main class="wrap">
@@ -229,6 +230,8 @@ footer{color:var(--soft);font-size:.85rem;padding-block:20px 32px;border-top:2px
   </footer>
 </main>
 
+<script src="voice-clips-list.js"></script>
+<script src="voice-clips.js"></script>
 <script>
 {
 /* ---------- Medicine data: 2321 medicines, built 9 Dec 2026 from the Jan Aushadhi price list (8 Dec), the Generic Aadhaar
@@ -3366,13 +3369,66 @@ const Voice = (() => {
     return String(text).replace(/₹\s?(\d+)\.(\d{2})/g, (_, a, b) => +a === 0 ? `${w(b)} ${p}` : +b ? `${w(a)} ${r} ${w(b)} ${p}` : `${w(a)} ${r}`).replace(/₹\s?(\d+)/g, (_, a) => `${w(a)} ${r}`)
       .replace(/(\d)–(\d)/g, "$1" + (T[l].toWord || " to ") + "$2").replace(/[•·]/g, ",");
   }
+
+  /* ---- 19 Dec 2026: Sarvam AI voice (Kavitha) for BAPU's own screens.
+     Each sentence that was recorded in advance plays from its saved sound file (free, uses no daily plays).
+     Sentences that change (a price, your oxygen number) are read by the phone's own voice, or, only when
+     BAPU_VOICE_LIVE is on, by Kavitha live through BAPU's voice server, all changing sentences in a row in one play.
+     Any failure falls back to the phone's own voice for that part; nothing is ever skipped silently. ---- */
+  const Clip = (() => {
+    const VOICE = "https://cfrvjmbeqebqtfnchvqg.supabase.co/functions/v1/bapu-voice";
+    let gen = 0, el = null, liveOff = false, noted = false;
+    const live = () => !liveOff && typeof window.BAPU_VOICE_LIVE === "function" && window.BAPU_VOICE_LIVE() && typeof fetch === "function" && typeof window.deviceId === "function";
+    function phone(text, l, onFail, next, waited){
+      const s = ss();
+      if (s && !waited && !browserVoice.ready()){ let done = false; const go = () => { if (done) return; done = true; phone(text, l, onFail, next, true); };
+        s.addEventListener && s.addEventListener("voiceschanged", go, {once:true}); setTimeout(go, 1200); return; } if (!s || !browserVoice.can(l)){ if (!noted){ noted = true; onFail && onFail(l !== "en" ? "noKn" : "none"); } return next(); }
+      s.cancel(); const v = browserVoice.pick(l), parts = chunks(text); let left = parts.length;
+      parts.forEach(part => { const u = new SpeechSynthesisUtterance(part); u.lang = l + "-IN"; if (v) u.voice = v; u.rate = .85;
+        u.onend = u.onerror = () => { if (--left === 0) next(); }; s.speak(u); });
+    }
+    function sound(src, onDone, onFail){
+      el = el || new Audio(); let over = false; const end = ok => { if (over) return; over = true; el.onended = el.onerror = null; ok ? onDone() : onFail(); };
+      el.onended = () => end(true); el.onerror = () => end(false); el.src = src;
+      const p = el.play(); if (p && p.catch) p.catch(() => end(false));
+    }
+    function liveSay(text, l, my, next, fallback){
+      fetch(VOICE, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: text.slice(0, 600), lang: l, device: window.deviceId(), speaker: "kavitha" }) })
+        .then(r => r.json().then(j => ({ st: r.status, j })))
+        .then(x => { if (my !== gen) return; if (x.j && x.j.code === "ok" && x.j.audio) return sound("data:audio/wav;base64," + x.j.audio, next, fallback);
+          if (x.st === 429) liveOff = true; fallback(); }, () => { if (my === gen) fallback(); });
+    }
+    return {
+      /* Returns false when no sentence of this text was recorded, so the old phone voice path is used unchanged. */
+      play(text, l, onFail){
+        if (!window.BAPUClips || typeof Audio === "undefined") return false;
+        const ss_ = BAPUClips.sentences(text), segs = [];
+        if (!ss_.some(x => BAPUClips.has(l, x))) return false;
+        ss_.forEach(x => { const rec = BAPUClips.has(l, x), z = segs[segs.length - 1];
+          if (!rec && z && !z.url) z.text += " " + x; else segs.push(rec ? { url: BAPUClips.url(l, x), text: x } : { text: x }); });
+        Clip.stop(); const my = ++gen; noted = false;
+        segs.filter(x => x.url).slice(0, 2).forEach(x => { try { const a = new Audio(); a.preload = "auto"; a.src = x.url; } catch(e){} });
+        let i = 0;
+        const next = () => { if (my !== gen || i >= segs.length) return; const g = segs[i++], again = () => phone(g.text, l, onFail, next);
+          if (segs[i] && segs[i].url){ try { const a = new Audio(); a.preload = "auto"; a.src = segs[i].url; } catch(e){} }
+          if (g.url) sound(g.url, next, () => { if (my === gen) again(); });
+          else if (live()) liveSay(g.text, l, my, next, () => { if (my === gen) again(); });
+          else again(); };
+        next(); return true;
+      },
+      stop(){ gen++; try { if (el){ el.onended = el.onerror = null; el.pause(); } } catch(e){} }
+    };
+  })();
   let waitTimer = null;
   return {
     add(p){ providers.unshift(p); },
+    ear: (text, l) => forEar(text, l),
     /* onFail("none") when the phone cannot speak at all, onFail("noKn") when it has no Kannada voice. */
     speak(text, l, onFail, retried){
-      const s = ss();
       clearTimeout(waitTimer);
+      if (!retried && Clip.play(forEar(text, l), l, onFail)) return;   /* recorded voice first; works even where the phone cannot speak */
+      const s = ss();
       if (!s && providers.length === 1) return onFail && onFail("none");
       /* Some phones load their voices a moment after the page opens: wait for them once before deciding. */
       if (!retried && s && !browserVoice.ready()){
@@ -3383,7 +3439,7 @@ const Voice = (() => {
       if (!p) return onFail && onFail(l !== "en" ? "noKn" : "none");
       p.speak(forEar(text, l), l);
     },
-    stop(){ clearTimeout(waitTimer); providers.forEach(p => p.stop()); }
+    stop(){ clearTimeout(waitTimer); Clip.stop(); providers.forEach(p => p.stop()); }
   };
 })();
 let voiceOn = false;
@@ -3840,8 +3896,10 @@ const sayFor = k => k === "spo2" || k === "pulse" ? `${t(k + "Label")} ${$(k).va
 $("tab-med").onclick = () => show("med"); $("tab-o2").onclick = () => show("o2"); $("tab-scan").onclick = () => show("scan");
 document.querySelectorAll(".langs button").forEach(b => b.onclick = () => { const v = b.dataset.lang; if (!T[v]) return; lang = v; try{localStorage.setItem("bapu-lang",v)}catch(e){} applyLang(); if (voiceOn) readScreen(); });
 function showHow(){ $("howto").hidden = false; $("howStart").focus(); }
-function hideHow(){ $("howto").hidden = true; try{localStorage.setItem("bapu-howto","1")}catch(e){} $("howBtn").focus(); }
+function hideHow(){ Voice.stop(); $("howto").hidden = true; try{localStorage.setItem("bapu-howto","1")}catch(e){} $("howBtn").focus(); }
 $("howBtn").onclick = showHow; $("howStart").onclick = hideHow;
+/* 19 Dec 2026: How to use, read aloud: the title and the six steps, in the chosen language (recorded voice). */
+$("howListen").onclick = () => speak(t("howTitle") + ". " + [1,2,3,4,5,6].map(i => t("how" + i)).join(" "));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("howto").hidden) hideHow(); });
 try { if (localStorage.getItem("bapu-howto") !== "1") showHow(); } catch(e) { showHow(); }
 $("bigtext").onclick = () => { const on = document.documentElement.classList.toggle("big"); try{localStorage.setItem("bapu-big", on ? "1" : "0")}catch(e){} applyLang(); };
