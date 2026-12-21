@@ -150,7 +150,7 @@ footer{color:var(--soft);font-size:.85rem;padding-block:20px 32px;border-top:2px
   </div>
 </div></header>
 <div class="langbar" role="navigation" aria-label="Language"><div class="wrap"><p class="langlbl">🌐 Language · ಭಾಷೆ · भाषा · மொழி · భాష · ഭാഷ</p><div class="langs"><button type="button" data-lang="en" lang="en" aria-pressed="false">English</button><button type="button" data-lang="kn" lang="kn" aria-pressed="false">ಕನ್ನಡ</button><button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button><button type="button" data-lang="ta" lang="ta" aria-pressed="false">தமிழ்</button><button type="button" data-lang="te" lang="te" aria-pressed="false">తెలుగు</button><button type="button" data-lang="ml" lang="ml" aria-pressed="false">മലയാളം</button><button type="button" data-lang="mr" lang="mr" aria-pressed="false">मराठी</button></div></div></div>
-<div class="proto" style="background:#7a1fa2;color:#fff"><div class="wrap">TEST COPY, 21 Dec 2026: new pregabalin line only. Not the live BAPU.</div></div>
+<div class="proto" style="background:#7a1fa2;color:#fff"><div class="wrap">TEST COPY, 21 Dec 2026: new pregabalin line, and oxygen 86-90% in amber. Not the live BAPU.</div></div>
 <div class="proto"><div class="wrap" data-t="proto"></div></div>
 <div class="inapp" id="inapp" hidden><div class="wrap" data-t="inApp"></div></div>
 
@@ -3656,6 +3656,7 @@ function gauge(s, lung){
     <text x="28" y="170">70</text><text x="${(tx-10).toFixed(0)}" y="${Math.max(16,ty).toFixed(0)}">${redTop}</text><text x="253" y="170">100</text>
   </svg>`;
 }
+/* 21 Dec 2026 (Krish, test copy): the go-to-hospital result (86-90%, lung disease 86-87%) shows in amber, not red-pink. Same words, same tiers; below 86 unchanged. */
 let lowPending = false, lastRechecked = false;   // a first reading below 86 is waiting for its second reading
 function checkO2(say, fresh){
   const piRaw = $("pi").value.trim(), piVal = piRaw === "" ? null : parseFloat(piRaw);
@@ -3666,7 +3667,7 @@ function checkO2(say, fresh){
   const icon = {green:"✓",amber:"!",hosp:"!",red:"108"}[r.level];
   const lines = r.keys.map(k => L.reason[k]), action = L.action[r.act];
   const spoken = [L.say(r.s, r.p), ...lines, action].join(" ");
-  $("o2Out").innerHTML = `<div class="result ${r.level}" style="color:var(--ink)">
+  $("o2Out").innerHTML = `<div class="result ${r.level === "hosp" && !r.needsRecheck ? "amber" : r.level}" style="color:var(--ink)">
     <div class="status"><span class="badge" aria-hidden="true">${icon}</span><span>${esc(L.head[r.act])}</span></div>
     <ul class="why">${lines.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
     <div class="gauge">${gauge(r.s, ans.lung)}</div>
