@@ -81,7 +81,7 @@ table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;te
 </style>
 </head>
 <body>
-<header><h1>BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್</h1><p>Scan report reading, checked and signed by a radiologist</p></header>
+<header><h1>BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್</h1><p id="hdrDisc" style="font-size:.85rem"></p></header>
 <div class="langbar"><label for="lang">ಭಾಷೆ · Language</label><select id="lang">
   <option value="kn">ಕನ್ನಡ</option><option value="en">English</option><option value="hi">हिन्दी</option><option value="ta">தமிழ்</option>
   <option value="te">తెలుగు</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option></select></div>
@@ -198,6 +198,8 @@ function L(){ var v = ""; try { v = localStorage.getItem("bapu-radtest-lang") ||
 function tt(k, lang){ return T[k][lang || L()] || T[k].en; }
 function both(k, lang){ lang = lang || L(); return esc(tt(k, lang)) + (lang === "en" ? "" : '<span class="en">' + esc(T[k].en) + "</span>"); }
 function drawLang(){
+  /* top line (Krish, 22 Dec): only "AI can make mistakes", small, in the chosen language + English */
+  $("hdrDisc").textContent = tt("disc") + (L() === "en" ? "" : " · " + T.disc.en);
   $("lang").value = L(); $("consentText").innerHTML = both("consent");
   var c = CONTACT ? esc(CONTACT) : "[email to be added]";
   $("privLine").innerHTML = esc(tt("priv")).replace("{c}", c) + (L() === "en" ? "" : '<br>' + esc(T.priv.en).replace("{c}", c));
