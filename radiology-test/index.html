@@ -305,12 +305,12 @@ function printResult(r){
 
 /* ---------- Kannada voice: Sarvam (Kavitha) through BAPU's voice function, phone voice if that fails ---------- */
 var Voice = (function(){
-  var q = [], gen = 0, el = null, btn = null;
+  var q = [], gen = 0, el = null, btn = null, on = false;   /* on: reading started and not stopped, also while the voice is still loading */
   function pieces(t){ var out = [], cur = ""; String(t).split(/(?<=[.?!\u0964])\s+/).forEach(function(s){
       if (cur && (cur + " " + s).length > 480){ out.push(cur); cur = s; } else cur = cur ? cur + " " + s : s; });
     if (cur) out.push(cur); return out.map(function(x){ return x.slice(0, 590); }); }
   function phone(text){ try { var u = new SpeechSynthesisUtterance(text); u.lang = "kn-IN"; speechSynthesis.speak(u); } catch(e){} }
-  function stop(){ gen++; q = []; if (el) el.pause(); try { speechSynthesis.cancel(); } catch(e){} if (btn) btn.textContent = "🔊 ಓದಿ ಹೇಳಿ"; }
+  function stop(){ on = false; gen++; q = []; if (el) el.pause(); try { speechSynthesis.cancel(); } catch(e){} if (btn) btn.textContent = "🔊 ಓದಿ ಹೇಳಿ"; }
   function next(my){
     if (my !== gen) return; var t = q.shift(); if (!t){ stop(); return; }
     fetch(VOICE, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ text:t, lang:"kn", device: deviceId(), speaker:"kavitha" }) })
@@ -320,7 +320,7 @@ var Voice = (function(){
         el = el || new Audio(); el.src = "data:audio/wav;base64," + j.audio; el.onended = function(){ next(my); }; el.play().catch(function(){});
       }).catch(function(){ if (my === gen){ phone([t].concat(q).join(" ")); q = []; } });
   }
-  return { toggle: function(text, b){ if (q.length || (el && !el.paused)){ stop(); return; } btn = b; b.textContent = "⏹ ನಿಲ್ಲಿಸಿ"; gen++; q = pieces(text); next(gen); } };
+  return { toggle: function(text, b){ if (on || q.length || (el && !el.paused)){ stop(); return; } on = true; btn = b; b.textContent = "⏹ ನಿಲ್ಲಿಸಿ"; gen++; q = pieces(text); next(gen); } };
 })();
 
 /* ======================= RADIOLOGIST ======================= */
