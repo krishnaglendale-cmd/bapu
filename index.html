@@ -3979,7 +3979,12 @@ applyLang();
 <script>
 /* Lets the page open without internet after the first visit. It keeps only the page's own files; nothing anyone types is stored. */
 if (/; wv\)/.test(navigator.userAgent) || !("speechSynthesis" in window)) { const b = document.getElementById("inapp"); if (b) b.hidden = false; }
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));
+  /* 22 Dec: when a new BAPU version takes over, reload once so the new screens show without clearing anything */
+  const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+}
 </script>
 </body>
 </html>
