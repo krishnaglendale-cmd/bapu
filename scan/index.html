@@ -366,7 +366,10 @@ var Voice = (function(){
   function pieces(t){ var out = [], cur = ""; String(t).split(/(?<=[.?!\u0964])\s+/).forEach(function(s){
       if (cur && (cur + " " + s).length > 480){ out.push(cur); cur = s; } else cur = cur ? cur + " " + s : s; });
     if (cur) out.push(cur); return out.map(function(x){ return x.slice(0, 590); }); }
-  function phone(text){ try { var u = new SpeechSynthesisUtterance(text); u.lang = BCP[vlang] || "kn-IN"; speechSynthesis.speak(u); } catch(e){} }
+  /* 22 Dec: phone's own voice when Sarvam can't (credits out, no internet). The button goes back to Read aloud when it ends. */
+  function phone(text){ try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.lang = BCP[vlang] || "kn-IN";
+      var vs = speechSynthesis.getVoices(), v = vs.filter(function(x){ return x.lang && x.lang.replace("_","-").toLowerCase().indexOf(u.lang.slice(0,2).toLowerCase()) === 0; })[0]; if (v) u.voice = v;
+      var my = gen; u.onend = u.onerror = function(){ if (my === gen) stop(); }; speechSynthesis.speak(u); } catch(e){ stop(); } }
   function stop(){ on = false; gen++; q = []; if (el) el.pause(); try { speechSynthesis.cancel(); } catch(e){} if (btn) btn.textContent = "🔊 ಓದಿ ಹೇಳಿ"; }
   function next(my){
     if (my !== gen) return; var t = q.shift(); if (!t){ stop(); return; }
@@ -377,7 +380,8 @@ var Voice = (function(){
         el = el || new Audio(); el.src = "data:audio/wav;base64," + j.audio; el.onended = function(){ next(my); }; el.play().catch(function(){});
       }).catch(function(){ if (my === gen){ phone([t].concat(q).join(" ")); q = []; } });
   }
-  return { toggle: function(text, b, lang){ if (on || q.length || (el && !el.paused)){ stop(); return; } on = true; btn = b; vlang = lang || "kn"; b.textContent = "⏹ ನಿಲ್ಲಿಸಿ"; gen++; q = pieces(text); next(gen); } };
+  return { toggle: function(text, b, lang){ if (on || q.length || (el && !el.paused)){ stop(); return; } on = true; btn = b; vlang = lang || "kn"; b.textContent = "⏹ ನಿಲ್ಲಿಸಿ"; gen++;
+      try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch(e){}   /* unlocks the phone voice inside the tap (iPhone needs this) */ q = pieces(text); next(gen); } };
 })();
 
 /* ======================= RADIOLOGIST ======================= */

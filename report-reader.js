@@ -44,7 +44,9 @@ $("tab-scan").parentNode.appendChild(tab);
 var pane = document.createElement("section");
 pane.id = "pane-report"; pane.hidden = true;
 pane.innerHTML =
-  '<p class="note" id="rIntro"></p><p class="note" id="rTip"></p>' +
+  '<p class="note" id="rIntro"></p>' +
+  '<a class="go" id="rScanLink" href="scan/" style="display:block;text-align:center;text-decoration:none">\u00a0</a>' +   /* 22 Dec, Krish's yes: button to the live scan reader */
+  '<p class="note" id="rTip"></p>' +
   '<p class="qhead" id="rKind"></p><div class="rk" id="rKinds">' +
   '<button type="button" data-k="rx" aria-pressed="false"></button><button type="button" data-k="blood" aria-pressed="false"></button><button type="button" data-k="xray" aria-pressed="false"></button><button type="button" data-k="strip" aria-pressed="false"></button></div>' +
   '<button type="button" class="go" id="rAdd"></button><input type="file" id="rFile" accept="image/*" capture="environment" hidden>' +
@@ -65,11 +67,13 @@ function openReport(on){
   } else stopVoice();
 }
 tab.addEventListener("click", function(){ openReport(true); });
+/* the scan reader opens in the same language as BAPU (same site, its own saved setting) */
+$("rScanLink").addEventListener("click", function(){ try { localStorage.setItem("bapu-radtest-lang", lang()); } catch(e){} });
 ["med","o2","scan"].forEach(function(k){ $("tab-" + k).addEventListener("click", function(){ openReport(false); }); });
 
 /* ---- text in the chosen language; re-drawn when the language buttons change it ---- */
 function paint(){
-  $("rTabTxt").textContent = r("tab"); $("rIntro").textContent = r("intro"); $("rTip").textContent = r("tip");
+  $("rTabTxt").textContent = r("tab"); $("rIntro").textContent = r("intro"); $("rScanLink").textContent = r("scanLink"); $("rTip").textContent = r("tip");
   $("rKind").textContent = r("kind"); $("rConsent").textContent = r("consent"); $("rRead").textContent = r("read");
   $("rMax").textContent = r("max"); $("rPrivacy").textContent = r("privacy"); $("rVoicePriv").textContent = VOICE_URL ? r("voicePrivacy") + " " + r("voicePrivacyAuto") : "";  /* 18 Dec: second sentence added, first kept as it was */
   $("rAdd").textContent = photos.length ? r("more") : r("add");
