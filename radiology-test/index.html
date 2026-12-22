@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>BAPU scan report reader (TEST)</title>
 <style>
-/* Scan reading system, TEST PAGE v4, 19 Dec 2026. Live BAPU pages are not touched by this file. */
+/* Scan reading system, TEST PAGE v5, 22 Dec 2026 (v4 was 19 Dec). Live BAPU pages are not touched by this file. */
 :root{--g:#0b6b3a;--ink:#10231a;--soft:#4d5d54;--line:#cfdad3;--panel:#f2f7f3;--red:#b3261e;--amber:#8a5a00;--sa:#ff9933}
 *{box-sizing:border-box}
 body{margin:0;font:17px/1.5 system-ui,"Noto Sans Kannada","Noto Sans",sans-serif;color:var(--ink);background:#fff}
@@ -39,7 +39,7 @@ label.tick input{width:24px;height:24px;flex:none;margin-top:2px}
 .msg.info{background:#fff6e0;color:var(--amber)}
 .small{font-size:.8rem;color:var(--soft)}
 .code{font:700 1.4rem/1.2 ui-monospace,monospace;letter-spacing:1px}
-.hosp{background:#fdecea;color:var(--red);font-weight:700;padding:10px;border-radius:8px;margin:8px 0}
+.hosp{background:#fff6e0;color:var(--amber);border-left:5px solid var(--sa);font-weight:700;padding:10px;border-radius:8px;margin:8px 0}
 .card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
 .card .kn{font-size:1.1rem;white-space:pre-wrap}
 .card .entext{white-space:pre-wrap}
@@ -70,12 +70,12 @@ table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;te
   #print h1{font-size:16pt;margin:0 0 4px}
   #print .kn{font-size:13pt;white-space:pre-wrap}
   #print .entext{white-space:pre-wrap}
-  #print .hosp{border:2px solid #b3261e}
+  #print .hosp{border:2px solid #ff9933}
 }
 </style>
 </head>
 <body>
-<div class="test">TEST PAGE v4 · ಟೆಸ್ಟ್ ಮಾತ್ರ · Made-up reports only, not for patients</div>
+<div class="test">TEST PAGE v5 · ಟೆಸ್ಟ್ ಮಾತ್ರ · Made-up reports only, not for patients</div>
 <header><h1>BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್</h1><p>Scan report reading, checked and signed by a radiologist</p></header>
 <nav>
   <button id="tSend" class="on" data-p="pSend">ರಿಪೋರ್ಟ್ ಕಳುಹಿಸಿ<span class="en">Send report</span></button>
@@ -285,7 +285,7 @@ function check(c){
     el.innerHTML = resultHtml(lastSigned) +
       '<button class="btn" id="bListen">🔊 ಓದಿ ಹೇಳಿ</button><button class="btn" id="bPdf">📄 PDF</button>' +
       '<p class="small" id="vPriv">\'ಓದಿ ಹೇಳಿ\' ಒತ್ತಿದಾಗ ಪದಗಳು voice ಮಾಡೋಕೆ Sarvam AI servers ಗೆ ಹೋಗುತ್ತೆ. When you press Read aloud, the words go to Sarvam AI to make the voice.</p>';
-    $("bListen").onclick = function(){ Voice.toggle(lastSigned.plain_kn + (lastSigned.hospital ? " " + FIX.hospKn : ""), this); };
+    $("bListen").onclick = function(){ Voice.toggle(lastSigned.plain_kn + (lastSigned.hospital ? " " + FIX.hospKn : "") + " " + FIX.discKn, this); };
     $("bPdf").onclick = function(){ printResult(lastSigned); };
   });
 }
@@ -382,7 +382,7 @@ function openCase(code){
         (d.unclear.length ? "<h3>Could not read</h3>" + li(d.unclear) : "") +
         "<h3>Please confirm on the images</h3>" + li(d.check_in_images, function(x){ return '<li><label><input type="checkbox"> ' + esc(x) + "</label></li>"; }) +
         '<p>AI suggests: <span class="chip ' + esc(d.proposed_level) + '">' + esc(LV[d.proposed_level]) + "</span> " + esc(d.level_reason) + "</p>" +
-        '<p class="small">Look up: <a target="_blank" rel="noopener" href="https://radiopaedia.org/search?q=' + q + '">Radiopaedia</a> · <a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/?term=' + q + '">PubMed</a></p>' +
+        refLinks(d, q) +
         (signed ? signedView(j) : signForm(d, hasScans)) +
       "</div></div>";
     $("bBack").onclick = function(){ $("radCase").hidden = true; loadList(); };
@@ -391,6 +391,17 @@ function openCase(code){
     var first = j.files.findIndex(function(f){ return f.role === "scan"; }); viewFile(first >= 0 ? first : 0);
     if (!signed) wireSign(hasScans);
   });
+}
+/* Radiopaedia reference links (22 Dec 2026): one per standard term the AI named, one per printed score system.
+   Links only. Radiopaedia's text is not copied into BAPU (its licence is non-commercial). PubMed for evidence. */
+function rpLink(t){ return '<a target="_blank" rel="noopener" href="https://radiopaedia.org/search?lang=gb&scope=articles&q=' + encodeURIComponent(t) + '">' + esc(t) + "</a>"; }
+function refLinks(d, q){
+  var seen = {}, terms = (d.reference_terms || []).concat((d.scores || []).map(function(s){ return s.system === "Other" ? "" : s.system; }))
+    .filter(function(t){ var k = String(t).toLowerCase(); if (!t || seen[k]) return false; seen[k] = 1; return true; });
+  return "<h3>Look up (Radiopaedia reference)</h3>" +
+    (terms.length ? '<p class="small">' + terms.map(rpLink).join(" · ") + "</p>"
+                  : '<p class="small"><a target="_blank" rel="noopener" href="https://radiopaedia.org/search?lang=gb&scope=articles&q=' + q + '">Radiopaedia search</a></p>') +
+    '<p class="small">Evidence: <a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/?term=' + (terms[0] ? encodeURIComponent(terms[0]) : q) + '">PubMed</a>. Reference only: what you sign comes from the images.</p>';
 }
 function signedView(j){ var s = j.signed || {};
   return '<div class="box"><b>Signed</b> by ' + esc(s.name) + " (Reg. no. " + esc(s.reg) + "), " + esc(new Date(j.signed_at).toLocaleString("en-IN")) +
