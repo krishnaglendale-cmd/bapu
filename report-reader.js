@@ -11,7 +11,7 @@ var READER_URL = window.BAPU_READER_URL !== undefined ? window.BAPU_READER_URL :
 /* Read-aloud voice: Sarvam AI's Kavitha through BAPU's voice server (200 plays a day, 20 per phone).
    If it fails or the day's limit is reached, the phone's own voice reads instead. Tests set BAPU_VOICE_URL. */
 var VOICE_URL = window.BAPU_VOICE_URL !== undefined ? window.BAPU_VOICE_URL : "https://cfrvjmbeqebqtfnchvqg.supabase.co/functions/v1/bapu-voice";
-var FREE = 3;
+var FREE = 10;   /* 22 Dec 2026 (Krish): at least 10 free readings per phone; the server keeps the real count */
 var RT = window.BAPU_RT, $ = function(id){ return document.getElementById(id); };
 if (!RT || !$("tab-scan")) return;
 var demo = window.BAPU_READER_DEMO === true || /(^|[#&?])demo\b/.test(location.hash + location.search);
@@ -80,8 +80,8 @@ function paint(){
 new MutationObserver(paint).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]});
 
 /* ---- free readings: the server's count is the real one; this copy is for showing it ---- */
-function freeLeft(){ try { var v = localStorage.getItem("bapu-reader-free"); return v == null ? FREE : Math.max(0, +v); } catch(e){ return FREE; } }
-function setFree(n){ try { localStorage.setItem("bapu-reader-free", String(n)); } catch(e){} drawFree(); }
+function freeLeft(){ try { var v = localStorage.getItem("bapu-reader-left10"); return v == null ? FREE : Math.max(0, +v); } catch(e){ return FREE; } }
+function setFree(n){ try { localStorage.setItem("bapu-reader-left10", String(n)); } catch(e){} drawFree(); }
 function drawFree(){ var n = freeLeft(); $("rFree").textContent = n > 0 ? r("free").replace("{n}", n) : r("nofree"); }
 function deviceId(){
   try { var v = localStorage.getItem("bapu-reader-id"); if (v) return v;
