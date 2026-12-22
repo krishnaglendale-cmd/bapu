@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>BAPU scan report reader (TEST)</title>
 <style>
-/* Scan reading system, TEST PAGE v5, 22 Dec 2026 (v4 was 19 Dec). Live BAPU pages are not touched by this file. */
+/* Scan reading system, TEST PAGE v6, 22 Dec 2026: reading shown at once, 7-language consent, delete my case, privacy contact (v5 earlier today, v4 19 Dec). Live BAPU pages are not touched by this file. */
 :root{--g:#0b6b3a;--ink:#10231a;--soft:#4d5d54;--line:#cfdad3;--panel:#f2f7f3;--red:#b3261e;--amber:#8a5a00;--sa:#ff9933}
 *{box-sizing:border-box}
 body{margin:0;font:17px/1.5 system-ui,"Noto Sans Kannada","Noto Sans",sans-serif;color:var(--ink);background:#fff}
@@ -64,6 +64,12 @@ table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;te
 .abn{color:var(--red);font-weight:700}
 .warn{background:#fff6e0;border-left:5px solid var(--sa);padding:6px 10px;margin:6px 0}
 #print{display:none}
+.disc{font-size:.75rem;color:var(--soft);margin-top:8px}
+.del{background:#f6e7e5;color:var(--red)}
+.langbar{display:flex;justify-content:flex-end;gap:6px;align-items:center;padding:6px 16px;background:var(--panel);font-size:.9rem}
+.langbar select{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line)}
+.priv{font-size:.8rem;color:var(--soft);border-top:1px solid var(--line);margin-top:24px;padding-top:10px}
+#print .disc{font-size:9pt}
 @media print{
   body>*:not(#print){display:none!important}
   #print{display:block;font-size:12pt;color:#000}
@@ -75,8 +81,11 @@ table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;te
 </style>
 </head>
 <body>
-<div class="test">TEST PAGE v5 · ಟೆಸ್ಟ್ ಮಾತ್ರ · Made-up reports only, not for patients</div>
+<div class="test">TEST PAGE v6 · ಟೆಸ್ಟ್ ಮಾತ್ರ · Made-up reports only, not for patients</div>
 <header><h1>BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್</h1><p>Scan report reading, checked and signed by a radiologist</p></header>
+<div class="langbar"><label for="lang">ಭಾಷೆ · Language</label><select id="lang">
+  <option value="kn">ಕನ್ನಡ</option><option value="en">English</option><option value="hi">हिन्दी</option><option value="ta">தமிழ்</option>
+  <option value="te">తెలుగు</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option></select></div>
 <nav>
   <button id="tSend" class="on" data-p="pSend">ರಿಪೋರ್ಟ್ ಕಳುಹಿಸಿ<span class="en">Send report</span></button>
   <button id="tMine" data-p="pMine">ನನ್ನ ರಿಸಲ್ಟ್<span class="en">My result</span></button>
@@ -100,8 +109,7 @@ table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;te
   <button class="btn" id="bScan">➕ Scan / DICOM</button>
   <div class="thumbs" id="scanList"></div>
 
-  <label class="tick"><input type="checkbox" id="consent"><span>ನಾನು ಒಪ್ಪುತ್ತೇನೆ: ರಿಪೋರ್ಟ್ ಫೋಟೋ internet ಮೂಲಕ BAPU reader ಗೆ ಮತ್ತು ಒಂದು AI service ಗೆ ಹೋಗುತ್ತೆ, ಅದು ಭಾರತದ ಹೊರಗೆ ಇರಬಹುದು. Radiologist ನೋಡೋಕೆ ರಿಪೋರ್ಟ್ ಮತ್ತು ಸ್ಕ್ಯಾನ್ files 7 ದಿನ server ನಲ್ಲಿ ಇರುತ್ತೆ, ಆಮೇಲೆ ಡಿಲೀಟ್ ಆಗುತ್ತೆ.
-    <span class="en">I agree: the report photos go over the internet to BAPU's reader and to an AI service, which may be outside India. The report and scan files stay on the server for 7 days so the radiologist can see them, then they are deleted.</span></span></label>
+  <label class="tick"><input type="checkbox" id="consent"><span id="consentText"></span></label>
   <button class="btn go" id="bSend">ರಿಪೋರ್ಟ್ ಕಳುಹಿಸಿ · Send</button>
   <div id="sendMsg"></div>
 </section>
@@ -131,6 +139,7 @@ table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;te
   </div>
   <div id="radCase" hidden></div>
 </section>
+<p class="priv" id="privLine"></p>
 </main>
 <div id="print"></div>
 
@@ -166,6 +175,34 @@ var ERR = {
   offline:["ಇದಕ್ಕೆ internet ಬೇಕು.","This needs internet. Please connect and try again."],
   fail:["ಏನೋ ತೊಂದರೆ ಆಯ್ತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.","Something went wrong. Please try again."]
 };
+/* 22 Dec 2026, DPDP fixes. Consent says a radiologist (a person) sees the files, the 7 days, and how to delete.
+   Grievance officer: Krish (his yes, 22 Dec). CONTACT is filled in once he gives the email; until then the page says so. */
+var CONTACT = "";
+var LANGS = ["kn","en","hi","ta","te","ml","mr"], BCP = { kn:"kn-IN", en:"en-IN", hi:"hi-IN", ta:"ta-IN", te:"te-IN", ml:"ml-IN", mr:"mr-IN" };
+var T = {
+ consent:{
+  en:"I agree: the report photos and any scan pictures go over the internet to BAPU's reader and to an AI service, which may be outside India. A radiologist (a doctor) also looks at them. They stay on BAPU's server for 7 days, then they are deleted. I can delete them sooner with 'Delete my case'. Please do not photograph Aadhaar or bank papers.",
+  kn:"ನಾನು ಒಪ್ಪುತ್ತೇನೆ: ರಿಪೋರ್ಟ್ ಫೋಟೋ ಮತ್ತು ಸ್ಕ್ಯಾನ್ ಚಿತ್ರಗಳು internet ಮೂಲಕ BAPU reader ಗೆ ಮತ್ತು ಒಂದು AI service ಗೆ ಹೋಗುತ್ತೆ, ಅದು ಭಾರತದ ಹೊರಗೆ ಇರಬಹುದು. ಒಬ್ಬ radiologist (ಡಾಕ್ಟರ್) ಕೂಡ ಅವನ್ನ ನೋಡ್ತಾರೆ. ಅವು BAPU server ನಲ್ಲಿ 7 ದಿನ ಇರುತ್ತೆ, ಆಮೇಲೆ ಡಿಲೀಟ್ ಆಗುತ್ತೆ. 'ನನ್ನ ಕೇಸ್ ಡಿಲೀಟ್ ಮಾಡಿ' ಒತ್ತಿ ಮುಂಚೆನೇ ಡಿಲೀಟ್ ಮಾಡಬಹುದು. ಆಧಾರ್ ಅಥವಾ bank ಪೇಪರ್ ಫೋಟೋ ತೆಗೆಯಬೇಡಿ.",
+  hi:"मैं सहमत हूँ: रिपोर्ट की फोटो और स्कैन की तस्वीरें internet से BAPU reader और एक AI service को जाएँगी, जो भारत के बाहर हो सकती है। एक radiologist (डॉक्टर) भी इन्हें देखेंगे। ये BAPU के server पर 7 दिन रहेंगी, फिर मिटा दी जाएँगी। 'मेरा केस मिटाएँ' दबाकर पहले भी मिटा सकते हैं। आधार या bank के पेपर की फोटो न लें।",
+  ta:"நான் ஒப்புக்கொள்கிறேன்: ரிப்போர்ட் போட்டோக்களும் ஸ்கேன் படங்களும் internet வழியாக BAPU reader-க்கும் ஒரு AI service-க்கும் போகும், அது இந்தியாவுக்கு வெளியே இருக்கலாம். ஒரு radiologist (டாக்டர்) இவற்றைப் பார்ப்பார். இவை BAPU server-ல் 7 நாட்கள் இருக்கும், பிறகு அழிக்கப்படும். 'என் கேஸை அழி' அழுத்தி முன்பே அழிக்கலாம். ஆதார் அல்லது bank பேப்பரை போட்டோ எடுக்காதீர்கள்.",
+  te:"నేను ఒప్పుకుంటున్నాను: రిపోర్ట్ ఫోటోలు, స్కాన్ చిత్రాలు internet ద్వారా BAPU reader కి, ఒక AI service కి వెళ్తాయి, అది భారతదేశం బయట ఉండవచ్చు. ఒక radiologist (డాక్టర్) కూడా వాటిని చూస్తారు. అవి BAPU server లో 7 రోజులు ఉంటాయి, తర్వాత తొలగించబడతాయి. 'నా కేసు తొలగించండి' నొక్కి ముందే తొలగించవచ్చు. ఆధార్ లేదా bank పేపర్ల ఫోటో తీయకండి.",
+  ml:"ഞാൻ സമ്മതിക്കുന്നു: റിപ്പോർട്ട് ഫോട്ടോകളും സ്കാൻ ചിത്രങ്ങളും internet വഴി BAPU reader-ലേക്കും ഒരു AI service-ലേക്കും പോകും, അത് ഇന്ത്യയ്ക്ക് പുറത്താകാം. ഒരു radiologist (ഡോക്ടർ) ഇവ കാണും. ഇവ BAPU server-ൽ 7 ദിവസം ഉണ്ടാകും, പിന്നെ മായ്ക്കും. 'എന്റെ കേസ് മായ്ക്കുക' അമർത്തി നേരത്തെ മായ്ക്കാം. ആധാർ അല്ലെങ്കിൽ bank പേപ്പറുകളുടെ ഫോട്ടോ എടുക്കരുത്.",
+  mr:"मी सहमत आहे: रिपोर्टचे फोटो आणि स्कॅनची चित्रे internet वरून BAPU reader कडे आणि एका AI service कडे जातील, जी भारताबाहेर असू शकते. एक radiologist (डॉक्टर) सुद्धा ती पाहतील. ती BAPU च्या server वर 7 दिवस राहतील, मग पुसली जातील. 'माझी केस पुसा' दाबून आधीच पुसता येईल. आधार किंवा bank च्या पेपरचा फोटो काढू नका."},
+ disc:{ en:"AI can make mistakes.", kn:"AI ತಪ್ಪು ಮಾಡಬಹುದು.", hi:"AI गलती कर सकता है।", ta:"AI தவறு செய்யலாம்.", te:"AI తప్పు చేయవచ్చు.", ml:"AI-ക്ക് തെറ്റ് പറ്റാം.", mr:"AI चुकू शकते." },
+ hosp:{ en:"Please go to the hospital today and take this report with you.", kn:"ಇವತ್ತೇ ಆಸ್ಪತ್ರೆಗೆ ಹೋಗಿ, ಈ ರಿಪೋರ್ಟ್ ಜೊತೆಗೆ ತಗೊಂಡು ಹೋಗಿ.", hi:"आज ही अस्पताल जाइए, और यह रिपोर्ट साथ ले जाइए।", ta:"இன்றே ஆஸ்பத்திரிக்கு போங்கள், இந்த ரிப்போர்ட்டை கூட எடுத்துச் செல்லுங்கள்.", te:"ఈ రోజే హాస్పిటల్‌కి వెళ్ళండి, ఈ రిపోర్ట్ తీసుకెళ్ళండి.", ml:"ഇന്നുതന്നെ ആശുപത്രിയിൽ പോകൂ, ഈ റിപ്പോർട്ട് കൂടെ കൊണ്ടുപോകൂ.", mr:"आजच हॉस्पिटलला जा, आणि हा रिपोर्ट सोबत घेऊन जा." },
+ del:{ en:"Delete my case", kn:"ನನ್ನ ಕೇಸ್ ಡಿಲೀಟ್ ಮಾಡಿ", hi:"मेरा केस मिटाएँ", ta:"என் கேஸை அழி", te:"నా కేసు తొలగించండి", ml:"എന്റെ കേസ് മായ്ക്കുക", mr:"माझी केस पुसा" },
+ delSure:{ en:"Press again to delete it for good", kn:"ಡಿಲೀಟ್ ಮಾಡೋಕೆ ಇನ್ನೊಮ್ಮೆ ಒತ್ತಿ", hi:"मिटाने के लिए फिर से दबाएँ", ta:"அழிக்க மீண்டும் அழுத்துங்கள்", te:"తొలగించడానికి మళ్ళీ నొక్కండి", ml:"മായ്ക്കാൻ വീണ്ടും അമർത്തുക", mr:"पुसण्यासाठी पुन्हा दाबा" },
+ deleted:{ en:"Deleted. Nothing of this case is kept.", kn:"ಡಿಲೀಟ್ ಆಯ್ತು. ಈ ಕೇಸ್‌ನ ಏನೂ ಇಟ್ಕೊಂಡಿಲ್ಲ.", hi:"मिटा दिया। इस केस का कुछ भी नहीं रखा गया।", ta:"அழிக்கப்பட்டது. இந்த கேஸின் எதுவும் வைக்கப்படவில்லை.", te:"తొలగించబడింది. ఈ కేసులో ఏదీ ఉంచలేదు.", ml:"മായ്ച്ചു. ഈ കേസിന്റെ ഒന്നും സൂക്ഷിച്ചിട്ടില്ല.", mr:"पुसली. या केसचे काहीही ठेवलेले नाही." },
+ priv:{ en:"Questions about your data, or to have it deleted: Krishna Kumar, grievance officer, {c}.", kn:"ನಿಮ್ಮ ಡೇಟಾ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಇದ್ರೆ ಅಥವಾ ಡಿಲೀಟ್ ಮಾಡಿಸಬೇಕು ಅಂದ್ರೆ: Krishna Kumar, grievance officer, {c}.", hi:"अपने डेटा के बारे में सवाल हों या उसे मिटवाना हो: Krishna Kumar, grievance officer, {c}।", ta:"உங்கள் தரவு பற்றி கேள்வி இருந்தால் அல்லது அழிக்க வேண்டுமென்றால்: Krishna Kumar, grievance officer, {c}.", te:"మీ డేటా గురించి ప్రశ్నలు ఉంటే లేదా తొలగించాలంటే: Krishna Kumar, grievance officer, {c}.", ml:"നിങ്ങളുടെ ഡാറ്റയെക്കുറിച്ച് ചോദ്യങ്ങളുണ്ടെങ്കിൽ അല്ലെങ്കിൽ മായ്ക്കണമെങ്കിൽ: Krishna Kumar, grievance officer, {c}.", mr:"तुमच्या डेटाबद्दल प्रश्न असतील किंवा तो पुसायचा असेल तर: Krishna Kumar, grievance officer, {c}." }
+};
+function L(){ var v = ""; try { v = localStorage.getItem("bapu-radtest-lang") || ""; } catch(e){} return LANGS.indexOf(v) >= 0 ? v : "kn"; }
+function tt(k, lang){ return T[k][lang || L()] || T[k].en; }
+function both(k, lang){ lang = lang || L(); return esc(tt(k, lang)) + (lang === "en" ? "" : '<span class="en">' + esc(T[k].en) + "</span>"); }
+function drawLang(){
+  $("lang").value = L(); $("consentText").innerHTML = both("consent");
+  var c = CONTACT ? esc(CONTACT) : "[email to be added]";
+  $("privLine").innerHTML = esc(tt("priv")).replace("{c}", c) + (L() === "en" ? "" : '<br>' + esc(T.priv.en).replace("{c}", c));
+}
 function errMsg(code){ var e = ERR[code] || ERR.fail; return esc(e[0]) + '<span class="en">' + esc(e[1]) + "</span>"; }
 
 function post(body){
@@ -180,6 +217,10 @@ function deviceId(){
     v = btoa(String.fromCharCode.apply(null, a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
     localStorage.setItem("bapu-radtest-id", v); return v; } catch(e){ return "nostorage-" + Date.now() + "-x"; }
 }
+
+/* ---------- language ---------- */
+$("lang").onchange = function(){ try { localStorage.setItem("bapu-radtest-lang", this.value); } catch(e){} drawLang(); };
+drawLang();
 
 /* ---------- tabs ---------- */
 document.querySelector("nav").addEventListener("click", function(e){
@@ -244,18 +285,16 @@ $("bSend").onclick = function(){
   if (!$("consent").checked) return show(m, "err", errMsg("consent"));
   var b = this; b.disabled = true;
   show(m, "info", "ಓದ್ತಾ ಇದ್ದೀವಿ… ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಆಗುತ್ತೆ.<span class=\"en\">Reading… this takes about a minute.</span>");
-  post({ action:"submit", consent:true, device: deviceId(),
+  post({ action:"submit", consent:true, device: deviceId(), lang: L(),
     report: rep.map(function(f){ return { type:f.type, data:f.data, name:f.name }; }),
     scans: scans.map(function(f){ return { type:f.type, data:f.data, name:f.name }; }) })
   .then(function(j){
     b.disabled = false;
     if (j.code !== "ok") return show(m, "err", errMsg(j.code));
-    saveCase({ case: j.case, key: j.key, at: new Date().toISOString() });
-    rep = []; scans = []; drawFiles(); $("consent").checked = false;
-    show(m, "ok", "ರಿಪೋರ್ಟ್ ಬಂತು. Radiologist ನೋಡಿ sign ಮಾಡಿದ ಮೇಲೆ 'ನನ್ನ ರಿಸಲ್ಟ್' ನಲ್ಲಿ ಸಿಗುತ್ತೆ." +
-      '<span class="en">Received. Once the radiologist checks and signs it, it shows under My result.</span>' +
-      '<p>Case: <span class="code">' + esc(j.case) + '</span><br>Key: <span class="code">' + esc(j.key) + '</span></p>' +
-      '<span class="small">ಈ code ಮತ್ತು key ಬರೆದು ಇಟ್ಕೊಳ್ಳಿ. Keep the code and key: they open the result on any phone.</span>');
+    var c = { case: j.case, key: j.key, at: new Date().toISOString() };
+    saveCase(c);
+    rep = []; scans = []; drawFiles(); $("consent").checked = false; m.innerHTML = "";
+    showResult(m, c, Object.assign({ case: j.case }, j.reading || {}));
   });
 };
 
@@ -280,47 +319,66 @@ function check(c){
   post({ action:"status", case: c.case, key: c.key }).then(function(j){
     if (j.code === "not_found") return show(el, "err", "ಈ code ಸಿಗಲಿಲ್ಲ (7 ದಿನದ ಮೇಲೆ ಡಿಲೀಟ್ ಆಗುತ್ತೆ).<span class=\"en\">Not found. Cases are deleted after 7 days.</span>");
     if (j.code !== "ok") return show(el, "err", errMsg(j.code));
-    if (j.status !== "signed") return show(el, "info", "Radiologist ಇನ್ನೂ ನೋಡ್ತಾ ಇದ್ದಾರೆ. ಆಮೇಲೆ ಮತ್ತೆ ನೋಡಿ.<span class=\"en\">The radiologist has not signed it yet. Please check again later.</span>");
-    lastSigned = Object.assign({ case: c.case }, j);
-    el.innerHTML = resultHtml(lastSigned) +
-      '<button class="btn" id="bListen">🔊 ಓದಿ ಹೇಳಿ</button><button class="btn" id="bPdf">📄 PDF</button>' +
-      '<p class="small" id="vPriv">\'ಓದಿ ಹೇಳಿ\' ಒತ್ತಿದಾಗ ಪದಗಳು voice ಮಾಡೋಕೆ Sarvam AI servers ಗೆ ಹೋಗುತ್ತೆ. When you press Read aloud, the words go to Sarvam AI to make the voice.</p>';
-    $("bListen").onclick = function(){ Voice.toggle(lastSigned.plain_kn + (lastSigned.hospital ? " " + FIX.hospKn : "") + " " + FIX.discKn, this); };
-    $("bPdf").onclick = function(){ printResult(lastSigned); };
+    showResult(el, c, Object.assign({ case: c.case }, j));
   });
 }
-function signedLine(r){ return "Radiologist: " + esc(r.radiologist) + " · Reg. no. " + esc(r.reg) + " · " + esc(new Date(r.signed_at).toLocaleString("en-IN")); }
+/* The patient's result: the reading at once (or the radiologist's words once signed), small disclaimer,
+   voice, PDF, case code and key, and Delete my case. No "not signed yet" line (Krish, 22 Dec 2026). */
+function showResult(el, c, r){
+  lastSigned = r;
+  el.innerHTML = resultHtml(r) +
+    '<button class="btn" id="bListen">🔊 ಓದಿ ಹೇಳಿ</button><button class="btn" id="bPdf">📄 PDF</button>' +
+    '<p class="small" id="vPriv">\'ಓದಿ ಹೇಳಿ\' ಒತ್ತಿದಾಗ ಪದಗಳು voice ಮಾಡೋಕೆ Sarvam AI servers ಗೆ ಹೋಗುತ್ತೆ. When you press Read aloud, the words go to Sarvam AI to make the voice.</p>' +
+    '<p class="small">Case <b>' + esc(c.case) + '</b> · Key <b>' + esc(c.key) + '</b><br>ಈ code ಮತ್ತು key ಬರೆದು ಇಟ್ಕೊಳ್ಳಿ. Keep the code and key: they open this result on any phone.</p>' +
+    '<button class="btn del" id="bDel">🗑 ' + esc(tt("del", r.lang)) + '</button><div id="delMsg"></div>';
+  var lang = r.lang || "kn", say = r.plain_local || r.plain_en;
+  $("bListen").onclick = function(){ Voice.toggle(say + (r.hospital ? " " + tt("hosp", r.plain_local ? lang : "en") : "") + " " + tt("disc", r.plain_local ? lang : "en"), this, r.plain_local ? lang : "en"); };
+  $("bPdf").onclick = function(){ printResult(r); };
+  $("bDel").onclick = function(){ deleteCase(c, this, lang); };
+}
+function deleteCase(c, b, lang){
+  if (!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "🗑 " + tt("delSure", lang); return; }
+  b.disabled = true;
+  post({ action:"delete", case: c.case, key: c.key }).then(function(j){
+    if (j.code !== "ok" && j.code !== "not_found"){ b.disabled = false; return show($("delMsg"), "err", errMsg(j.code)); }
+    try { localStorage.setItem("bapu-radtest-cases", JSON.stringify(myCases().filter(function(x){ return x.case !== c.case; }))); } catch(e){}
+    var host = b.closest("#result") || b.closest("#sendMsg") || b.parentNode;
+    host.innerHTML = '<div class="msg ok">' + both("deleted", lang) + "</div>"; drawMine();
+  });
+}
+function signedLine(r){ return r.status === "signed" ? "✔ Radiologist: " + esc(r.radiologist) + " · Reg. no. " + esc(r.reg) + " · " + esc(new Date(r.signed_at).toLocaleString("en-IN")) : ""; }
+function discLine(r){ var l = r.plain_local ? (r.lang || "kn") : "en"; return esc(tt("disc", l)) + (l === "en" ? "" : " " + esc(T.disc.en)); }
 function resultHtml(r){
-  return '<div class="card"><div class="kn">' + esc(r.plain_kn) + '</div>' + (r.hospital ? '<div class="hosp">' + esc(FIX.hospKn) + '</div>' : "") +
-    '<hr><div class="entext">' + esc(r.plain_en) + '</div>' + (r.hospital ? '<div class="hosp">' + esc(FIX.hospEn) + '</div>' : "") +
-    '<p class="small">✔ ' + signedLine(r) + '<br>' + esc(FIX.discKn) + " " + esc(FIX.discEn) + '</p></div>';
+  var l = r.lang || "kn", loc = r.plain_local ? '<div class="kn">' + esc(r.plain_local) + '</div>' + (r.hospital ? '<div class="hosp">' + esc(tt("hosp", l)) + '</div>' : "") + "<hr>" : "";
+  return '<div class="card">' + loc + '<div class="entext">' + esc(r.plain_en) + '</div>' + (r.hospital ? '<div class="hosp">' + esc(T.hosp.en) + '</div>' : "") +
+    (signedLine(r) ? '<p class="small">' + signedLine(r) + "</p>" : "") + '<p class="disc">' + discLine(r) + '</p></div>';
 }
 function printResult(r){
   $("print").innerHTML = '<p><b>TEST PAGE: made-up report, not for patients.</b></p><h1>BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್ / Scan report reading</h1>' +
-    '<p>Case ' + esc(r.case) + '</p><h2>ಕನ್ನಡ</h2><div class="kn">' + esc(r.plain_kn) + '</div>' + (r.hospital ? '<p class="hosp">' + esc(FIX.hospKn) + '</p>' : "") +
-    '<h2>English</h2><div class="entext">' + esc(r.plain_en) + '</div>' + (r.hospital ? '<p class="hosp">' + esc(FIX.hospEn) + '</p>' : "") +
-    '<p>Checked and signed: ' + signedLine(r) + '</p><p style="font-size:9pt">' + esc(FIX.discKn) + " " + esc(FIX.discEn) + '</p>';
+    '<p>Case ' + esc(r.case) + '</p>' + (r.plain_local ? '<div class="kn">' + esc(r.plain_local) + '</div>' + (r.hospital ? '<p class="hosp">' + esc(tt("hosp", r.lang)) + '</p>' : "") : "") +
+    '<h2>English</h2><div class="entext">' + esc(r.plain_en) + '</div>' + (r.hospital ? '<p class="hosp">' + esc(T.hosp.en) + '</p>' : "") +
+    (signedLine(r) ? '<p>' + signedLine(r) + '</p>' : "") + '<p class="disc">' + discLine(r) + '</p>';
   window.print();
 }
 
 /* ---------- Kannada voice: Sarvam (Kavitha) through BAPU's voice function, phone voice if that fails ---------- */
 var Voice = (function(){
-  var q = [], gen = 0, el = null, btn = null, on = false;   /* on: reading started and not stopped, also while the voice is still loading */
+  var q = [], gen = 0, el = null, btn = null, on = false, vlang = "kn";   /* on: reading started and not stopped, also while the voice is still loading */
   function pieces(t){ var out = [], cur = ""; String(t).split(/(?<=[.?!\u0964])\s+/).forEach(function(s){
       if (cur && (cur + " " + s).length > 480){ out.push(cur); cur = s; } else cur = cur ? cur + " " + s : s; });
     if (cur) out.push(cur); return out.map(function(x){ return x.slice(0, 590); }); }
-  function phone(text){ try { var u = new SpeechSynthesisUtterance(text); u.lang = "kn-IN"; speechSynthesis.speak(u); } catch(e){} }
+  function phone(text){ try { var u = new SpeechSynthesisUtterance(text); u.lang = BCP[vlang] || "kn-IN"; speechSynthesis.speak(u); } catch(e){} }
   function stop(){ on = false; gen++; q = []; if (el) el.pause(); try { speechSynthesis.cancel(); } catch(e){} if (btn) btn.textContent = "🔊 ಓದಿ ಹೇಳಿ"; }
   function next(my){
     if (my !== gen) return; var t = q.shift(); if (!t){ stop(); return; }
-    fetch(VOICE, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ text:t, lang:"kn", device: deviceId(), speaker:"kavitha" }) })
+    fetch(VOICE, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ text:t, lang: vlang, device: deviceId(), speaker:"kavitha" }) })
       .then(function(r){ return r.json(); }).then(function(j){
         if (my !== gen) return;
         if (!j || j.code !== "ok"){ phone([t].concat(q).join(" ")); q = []; return; }
         el = el || new Audio(); el.src = "data:audio/wav;base64," + j.audio; el.onended = function(){ next(my); }; el.play().catch(function(){});
       }).catch(function(){ if (my === gen){ phone([t].concat(q).join(" ")); q = []; } });
   }
-  return { toggle: function(text, b){ if (on || q.length || (el && !el.paused)){ stop(); return; } on = true; btn = b; b.textContent = "⏹ ನಿಲ್ಲಿಸಿ"; gen++; q = pieces(text); next(gen); } };
+  return { toggle: function(text, b, lang){ if (on || q.length || (el && !el.paused)){ stop(); return; } on = true; btn = b; vlang = lang || "kn"; b.textContent = "⏹ ನಿಲ್ಲಿಸಿ"; gen++; q = pieces(text); next(gen); } };
 })();
 
 /* ======================= RADIOLOGIST ======================= */
@@ -368,6 +426,7 @@ function openCase(code){
         (hasScans ? "" : '<div class="warn">No scan pictures were sent with this case. You can only check the written report.</div>') +
       '</div><div class="draft">' +
         '<div class="warn"><b>AI draft from the written report.</b> Not a diagnosis. It has not looked at the images. Check every line.</div>' +
+        '<p class="small">The patient already sees the AI\'s plain reading' + (d.lang && d.lang !== "kn" && d.lang !== "en" ? " (language: " + esc(d.lang) + ")" : "") + '. Once you sign, your words replace it.</p>' +
         "<h3>Findings (as written → plain words)</h3>" + li(d.findings, function(f){ return "<li" + (f.abnormal ? ' class="abn"' : "") + ">“" + esc(f.as_written) + "” → " + esc(f.plain_en) + "</li>"; }) +
         "<h3>AI impression, written blind</h3><p class=\"small\">A separate reading saw only the findings, never the doctor's impression.</p>" +
         '<div class="warn" style="white-space:pre-wrap">' + (esc(String(d.ai_impression || "").replace(/\*\*/g, "")) || "Not made for this case.") + "</div>" +
