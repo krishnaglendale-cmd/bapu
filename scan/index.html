@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>BAPU scan report reader</title>
+<style>
+/* Scan reading system, LIVE copy of test page v6 (live 22 Dec 2026, Krish's "Yes, fix and go live"), 22 Dec 2026: reading shown at once, 7-language consent, delete my case, privacy contact (v5 earlier today, v4 19 Dec). Kept in step with /radiology-test/. */
+:root{--g:#0b6b3a;--ink:#10231a;--soft:#4d5d54;--line:#cfdad3;--panel:#f2f7f3;--red:#b3261e;--amber:#8a5a00;--sa:#ff9933}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.5 system-ui,"Noto Sans Kannada","Noto Sans",sans-serif;color:var(--ink);background:#fff}
+.test{background:var(--red);color:#fff;text-align:center;padding:6px 10px;font-weight:700;font-size:.9rem}
+header{background:var(--g);color:#fff;padding:12px 16px}
+header h1{margin:0;font-size:1.3rem}
+header p{margin:2px 0 0;font-size:.85rem;opacity:.9}
+nav{display:flex;border-bottom:2px solid var(--line);background:var(--panel)}
+nav button{flex:1;border:0;background:none;padding:12px 6px;font:inherit;font-size:.95rem;cursor:pointer;color:var(--soft)}
+nav button.on{color:var(--g);font-weight:700;border-bottom:3px solid var(--g)}
+main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
+.wrap{max-width:640px;margin:0 auto}
+h2{font-size:1.15rem;margin:18px 0 6px}
+.en{display:block;font-size:.85rem;color:var(--soft)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+.btn{display:inline-block;border:0;border-radius:10px;padding:12px 16px;font:inherit;cursor:pointer;background:#e3ece6;color:var(--ink);margin:4px 4px 4px 0}
+.btn.go{background:var(--g);color:#fff;font-weight:700;width:100%;font-size:1.05rem}
+.btn.sm{padding:6px 10px;font-size:.9rem}
+.btn:disabled{opacity:.5}
+.fileinp{position:absolute;left:-9999px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.thumb{border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:.8rem;background:#fff;display:flex;align-items:center;gap:6px}
+.thumb img{width:48px;height:48px;object-fit:cover;border-radius:4px}
+.thumb button{border:0;background:none;color:var(--red);cursor:pointer;font-size:1rem}
+label.tick{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:.95rem}
+label.tick input{width:24px;height:24px;flex:none;margin-top:2px}
+.msg{padding:10px 12px;border-radius:8px;margin:10px 0}
+.msg.err{background:#fdecea;color:var(--red)}
+.msg.ok{background:#e6f4ea;color:var(--g)}
+.msg.info{background:#fff6e0;color:var(--amber)}
+.small{font-size:.8rem;color:var(--soft)}
+.code{font:700 1.4rem/1.2 ui-monospace,monospace;letter-spacing:1px}
+.hosp{background:#fff6e0;color:var(--amber);border-left:5px solid var(--sa);font-weight:700;padding:10px;border-radius:8px;margin:8px 0}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.card .kn{font-size:1.1rem;white-space:pre-wrap}
+.card .entext{white-space:pre-wrap}
+input[type=text],input[type=password],textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px}
+textarea{min-height:120px}
+/* radiologist */
+.rgrid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:900px){.rgrid{grid-template-columns:1.2fr 1fr}}
+.viewer{background:#000;border-radius:10px;min-height:340px;position:relative;overflow:auto;max-height:70vh;text-align:center}
+.viewer img,.viewer canvas{max-width:none;transform-origin:top left;image-rendering:auto}
+.vtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.85rem;margin:6px 0}
+.vtools input[type=range]{width:120px}
+.flist button{margin:3px}
+.flist button.on{outline:3px solid var(--sa)}
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.8rem;font-weight:700}
+.chip.normal{background:#e6f4ea;color:var(--g)}.chip.follow_up{background:#fff6e0;color:var(--amber)}.chip.hospital_today{background:#fdecea;color:var(--red)}
+.chip.signed{background:#e3e8ff;color:#2a3a9a}
+table.cases{width:100%;border-collapse:collapse;font-size:.9rem}
+table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+.draft h3{font-size:1rem;margin:12px 0 4px}
+.draft ul{margin:4px 0;padding-left:20px}
+.abn{color:var(--red);font-weight:700}
+.warn{background:#fff6e0;border-left:5px solid var(--sa);padding:6px 10px;margin:6px 0}
+#print{display:none}
+.disc{font-size:.75rem;color:var(--soft);margin-top:8px}
+.del{background:#f6e7e5;color:var(--red)}
+.langbar{display:flex;justify-content:flex-end;gap:6px;align-items:center;padding:6px 16px;background:var(--panel);font-size:.9rem}
+.langbar select{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line)}
+.priv{font-size:.8rem;color:var(--soft);border-top:1px solid var(--line);margin-top:24px;padding-top:10px}
+#print .disc{font-size:9pt}
+@media print{
+  body>*:not(#print){display:none!important}
+  #print{display:block;font-size:12pt;color:#000}
+  #print h1{font-size:16pt;margin:0 0 4px}
+  #print .kn{font-size:13pt;white-space:pre-wrap}
+  #print .entext{white-space:pre-wrap}
+  #print .hosp{border:2px solid #ff9933}
+}
+</style>
+</head>
+<body>
+<header><h1>BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್</h1><p>Scan report reading, checked and signed by a radiologist</p></header>
+<div class="langbar"><label for="lang">ಭಾಷೆ · Language</label><select id="lang">
+  <option value="kn">ಕನ್ನಡ</option><option value="en">English</option><option value="hi">हिन्दी</option><option value="ta">தமிழ்</option>
+  <option value="te">తెలుగు</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option></select></div>
+<nav>
+  <button id="tSend" class="on" data-p="pSend">ರಿಪೋರ್ಟ್ ಕಳುಹಿಸಿ<span class="en">Send report</span></button>
+  <button id="tMine" data-p="pMine">ನನ್ನ ರಿಸಲ್ಟ್<span class="en">My result</span></button>
+  <button id="tRad" data-p="pRad">Radiologist</button>
+</nav>
+<main>
+
+<!-- ======================= SEND ======================= -->
+<section id="pSend" class="wrap">
+  <h2>1. ರಿಪೋರ್ಟ್ ಫೋಟೋ<span class="en">1. Photo of the written report (X-ray, ultrasound, CT, MRI, PET-CT, angiogram and others)</span></h2>
+  <p class="small">ಎಲ್ಲಾ ಪೇಜ್ ಫೋಟೋ ತೆಗೆಯಿರಿ, Impression ಇರೋ ಕೊನೆ ಪೇಜ್ ಕೂಡ. ಪೇಪರ್ ನೇರವಾಗಿ ಇಡಿ, ಒಳ್ಳೆ ಬೆಳಕಲ್ಲಿ.<br>Photograph every page, including the last page with the Impression. Up to 4 photos, or 1 PDF.</p>
+  <input id="repCam" class="fileinp" type="file" accept="image/*" capture="environment">
+  <input id="repFile" class="fileinp" type="file" accept="image/*,application/pdf" multiple>
+  <button class="btn" id="bRepCam">📷 ಫೋಟೋ ತೆಗೆಯಿರಿ<span class="en">Take photo</span></button>
+  <button class="btn" id="bRepFile">🖼 Gallery / PDF</button>
+  <div class="thumbs" id="repList"></div>
+
+  <h2>2. ಸ್ಕ್ಯಾನ್ ಚಿತ್ರಗಳು (ಬೇಕಾದರೆ)<span class="en">2. Scan pictures or DICOM files (optional)</span></h2>
+  <p class="small">ಇವು radiologist ಮಾತ್ರ ನೋಡ್ತಾರೆ. AI ಇವನ್ನು ನೋಡಲ್ಲ.<br>Only the radiologist looks at these. The AI does not look at them. Up to 6 files (JPG, PNG or single DICOM .dcm).</p>
+  <input id="scanFile" class="fileinp" type="file" accept="image/*,.dcm,application/dicom" multiple>
+  <button class="btn" id="bScan">➕ Scan / DICOM</button>
+  <div class="thumbs" id="scanList"></div>
+
+  <label class="tick"><input type="checkbox" id="consent"><span id="consentText"></span></label>
+  <button class="btn go" id="bSend">ರಿಪೋರ್ಟ್ ಕಳುಹಿಸಿ · Send</button>
+  <div id="sendMsg"></div>
+</section>
+
+<!-- ======================= MY RESULT ======================= -->
+<section id="pMine" class="wrap" hidden>
+  <h2>ನನ್ನ ರಿಪೋರ್ಟ್‌ಗಳು<span class="en">My reports on this phone</span></h2>
+  <div id="mineList"></div>
+  <details class="box"><summary>ಬೇರೆ ಫೋನ್‌ನಿಂದ ಕಳುಹಿಸಿದ್ರೆ<span class="en">Sent from another phone? Type the case code and key</span></summary>
+    <input type="text" id="mCode" placeholder="R-1234-5678"> <input type="text" id="mKey" placeholder="KEY" style="margin-top:6px">
+    <button class="btn" id="bAddCase">Add</button></details>
+  <div id="result"></div>
+</section>
+
+<!-- ======================= RADIOLOGIST ======================= -->
+<section id="pRad" hidden>
+  <div id="radLogin" class="wrap">
+    <h2>Radiologist sign-in</h2>
+    <p class="small">Type the radiologist code. It is kept only until this tab is closed.</p>
+    <input type="password" id="rcode" inputmode="numeric" placeholder="1234 5678 9012">
+    <button class="btn go" id="bRLogin">Open the cases</button>
+    <div id="rMsg"></div>
+  </div>
+  <div id="radList" hidden>
+    <div class="vtools"><button class="btn sm" id="bRefresh">↻ Refresh</button><button class="btn sm" id="bROut">Sign out</button></div>
+    <table class="cases"><thead><tr><th>Case</th><th>Scan</th><th>AI suggests / match</th><th>Images</th><th>Status</th><th></th></tr></thead><tbody id="caseRows"></tbody></table>
+  </div>
+  <div id="radCase" hidden></div>
+</section>
+<p class="priv" id="privLine"></p>
+</main>
+<div id="print"></div>
+
+<script>
+"use strict";
+/* All server calls go to the scan reader function on the Medical Opinion server (named radiology-read-test since the test; same function for test and live page). */
+var API = window.RT_API !== undefined ? window.RT_API : "https://cfrvjmbeqebqtfnchvqg.supabase.co/functions/v1/radiology-read-test";
+var VOICE = window.RT_VOICE !== undefined ? window.RT_VOICE : "https://cfrvjmbeqebqtfnchvqg.supabase.co/functions/v1/bapu-voice";
+var OHIF_API = window.RT_OHIF_API !== undefined ? window.RT_OHIF_API : "https://cfrvjmbeqebqtfnchvqg.supabase.co/functions/v1/radiology-ohif-test";
+var OHIF = "/bapu/radiology-test/ohif/";   /* our own copy of the free OHIF viewer (v3.14.0), on this same site */
+var DICOM_LIB = "https://cdn.jsdelivr.net/npm/dicom-parser@1.8.21/dist/dicomParser.min.js";
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function show(el, cls, html){ el.innerHTML = html ? '<div class="msg ' + cls + '">' + html + '</div>' : ""; }
+var FIX = { hospKn:"ಇವತ್ತೇ ಆಸ್ಪತ್ರೆಗೆ ಹೋಗಿ, ಈ ರಿಪೋರ್ಟ್ ಜೊತೆಗೆ ತಗೊಂಡು ಹೋಗಿ.", hospEn:"Please go to the hospital today and take this report with you.",
+  discKn:"AI ತಪ್ಪು ಮಾಡಬಹುದು.", discEn:"AI can make mistakes." };
+var ERR = {
+  consent:["ಮೊದಲು ಮೇಲಿನ box ಟಿಕ್ ಮಾಡಿ.","Please tick the box first."],
+  need_report:["ಮೊದಲು ರಿಪೋರ್ಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ.","Please add a photo of the written report first."],
+  too_many:["ತುಂಬಾ files. 4 ರಿಪೋರ್ಟ್ ಫೋಟೋ, 6 ಸ್ಕ್ಯಾನ್ ವರೆಗೆ ಮಾತ್ರ.","Too many files: up to 4 report photos and 6 scan files."],
+  one_pdf:["PDF ಕಳುಹಿಸಿದ್ರೆ ಅದೊಂದೇ ಕಳುಹಿಸಿ.","If you send a PDF, send only that one file."],
+  photo:["ಈ file ಬಳಸೋಕೆ ಆಗಲಿಲ್ಲ.","One file could not be used (wrong type or too big, 8 MB each)."],
+  too_big:["Files ತುಂಬಾ ದೊಡ್ಡದು.","The files are too big together (14 MB)."],
+  phone_free:["ಈ ಫೋನ್‌ನ free readings ಮುಗಿದಿದೆ.","The free readings on this phone are used up."],
+  ip_day:["ಇವತ್ತು ತುಂಬಾ ಜನ ಬಳಸ್ತಾ ಇದ್ದಾರೆ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.","Too many readings from this internet connection today. Try tomorrow."],
+  day_cap:["ಇವತ್ತು ತುಂಬಾ ಜನ ಬಳಸ್ತಾ ಇದ್ದಾರೆ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.","The reader is full for today. Try tomorrow."],
+  busy:["ಇವತ್ತು ತುಂಬಾ ಜನ ಬಳಸ್ತಾ ಇದ್ದಾರೆ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಆಮೇಲೆ ಪ್ರಯತ್ನಿಸಿ.","Busy. Please try again in a while."],
+  slow:["ತುಂಬಾ ಹೊತ್ತು ಆಯ್ತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.","This took too long. Please try again."],
+  off:["Reader ಇನ್ನೂ ಶುರು ಆಗಿಲ್ಲ.","The reader is not switched on."],
+  film_only:["ಇದು ಸ್ಕ್ಯಾನ್ ಚಿತ್ರ, ಬರೆದ ರಿಪೋರ್ಟ್ ಅಲ್ಲ. ಬರೆದ ರಿಪೋರ್ಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ. ಚಿತ್ರಗಳನ್ನ 2ನೇ ಜಾಗದಲ್ಲಿ ಹಾಕಿ.","This looks like a scan picture, not the written report. Photograph the written report; put scan pictures in step 2."],
+  unreadable:["ಈ ರಿಪೋರ್ಟ್ ಓದೋಕೆ ಆಗಲಿಲ್ಲ. ಒಳ್ಳೆ ಬೆಳಕಲ್ಲಿ ಇನ್ನೊಮ್ಮೆ ತೆಗೆಯಿರಿ.","The report could not be read. Take the photo again in good light."],
+  not_report:["ಇದು ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್ ತರ ಕಾಣ್ತಿಲ್ಲ.","This does not look like a scan report."],
+  offline:["ಇದಕ್ಕೆ internet ಬೇಕು.","This needs internet. Please connect and try again."],
+  fail:["ಏನೋ ತೊಂದರೆ ಆಯ್ತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.","Something went wrong. Please try again."]
+};
+/* 22 Dec 2026, DPDP fixes. Consent says a radiologist (a person) sees the files, the 7 days, and how to delete.
+   Grievance officer: Krish (his yes, 22 Dec). CONTACT is filled in once he gives the email; until then the page says so. */
+var CONTACT = "krishnaglendale@gmail.com";   /* Krish, 22 Dec 2026: use this for now, may change later */
+var LANGS = ["kn","en","hi","ta","te","ml","mr"], BCP = { kn:"kn-IN", en:"en-IN", hi:"hi-IN", ta:"ta-IN", te:"te-IN", ml:"ml-IN", mr:"mr-IN" };
+var T = {
+ consent:{
+  en:"I agree: the report photos and any scan pictures go over the internet to BAPU's reader and to an AI service, which may be outside India. A radiologist (a doctor) also looks at them. They stay on BAPU's server for 7 days, then they are deleted. I can delete them sooner with 'Delete my case'. Please do not photograph Aadhaar or bank papers.",
+  kn:"ನಾನು ಒಪ್ಪುತ್ತೇನೆ: ರಿಪೋರ್ಟ್ ಫೋಟೋ ಮತ್ತು ಸ್ಕ್ಯಾನ್ ಚಿತ್ರಗಳು internet ಮೂಲಕ BAPU reader ಗೆ ಮತ್ತು ಒಂದು AI service ಗೆ ಹೋಗುತ್ತೆ, ಅದು ಭಾರತದ ಹೊರಗೆ ಇರಬಹುದು. ಒಬ್ಬ radiologist (ಡಾಕ್ಟರ್) ಕೂಡ ಅವನ್ನ ನೋಡ್ತಾರೆ. ಅವು BAPU server ನಲ್ಲಿ 7 ದಿನ ಇರುತ್ತೆ, ಆಮೇಲೆ ಡಿಲೀಟ್ ಆಗುತ್ತೆ. 'ನನ್ನ ಕೇಸ್ ಡಿಲೀಟ್ ಮಾಡಿ' ಒತ್ತಿ ಮುಂಚೆನೇ ಡಿಲೀಟ್ ಮಾಡಬಹುದು. ಆಧಾರ್ ಅಥವಾ bank ಪೇಪರ್ ಫೋಟೋ ತೆಗೆಯಬೇಡಿ.",
+  hi:"मैं सहमत हूँ: रिपोर्ट की फोटो और स्कैन की तस्वीरें internet से BAPU reader और एक AI service को जाएँगी, जो भारत के बाहर हो सकती है। एक radiologist (डॉक्टर) भी इन्हें देखेंगे। ये BAPU के server पर 7 दिन रहेंगी, फिर मिटा दी जाएँगी। 'मेरा केस मिटाएँ' दबाकर पहले भी मिटा सकते हैं। आधार या bank के पेपर की फोटो न लें।",
+  ta:"நான் ஒப்புக்கொள்கிறேன்: ரிப்போர்ட் போட்டோக்களும் ஸ்கேன் படங்களும் internet வழியாக BAPU reader-க்கும் ஒரு AI service-க்கும் போகும், அது இந்தியாவுக்கு வெளியே இருக்கலாம். ஒரு radiologist (டாக்டர்) இவற்றைப் பார்ப்பார். இவை BAPU server-ல் 7 நாட்கள் இருக்கும், பிறகு அழிக்கப்படும். 'என் கேஸை அழி' அழுத்தி முன்பே அழிக்கலாம். ஆதார் அல்லது bank பேப்பரை போட்டோ எடுக்காதீர்கள்.",
+  te:"నేను ఒప్పుకుంటున్నాను: రిపోర్ట్ ఫోటోలు, స్కాన్ చిత్రాలు internet ద్వారా BAPU reader కి, ఒక AI service కి వెళ్తాయి, అది భారతదేశం బయట ఉండవచ్చు. ఒక radiologist (డాక్టర్) కూడా వాటిని చూస్తారు. అవి BAPU server లో 7 రోజులు ఉంటాయి, తర్వాత తొలగించబడతాయి. 'నా కేసు తొలగించండి' నొక్కి ముందే తొలగించవచ్చు. ఆధార్ లేదా bank పేపర్ల ఫోటో తీయకండి.",
+  ml:"ഞാൻ സമ്മതിക്കുന്നു: റിപ്പോർട്ട് ഫോട്ടോകളും സ്കാൻ ചിത്രങ്ങളും internet വഴി BAPU reader-ലേക്കും ഒരു AI service-ലേക്കും പോകും, അത് ഇന്ത്യയ്ക്ക് പുറത്താകാം. ഒരു radiologist (ഡോക്ടർ) ഇവ കാണും. ഇവ BAPU server-ൽ 7 ദിവസം ഉണ്ടാകും, പിന്നെ മായ്ക്കും. 'എന്റെ കേസ് മായ്ക്കുക' അമർത്തി നേരത്തെ മായ്ക്കാം. ആധാർ അല്ലെങ്കിൽ bank പേപ്പറുകളുടെ ഫോട്ടോ എടുക്കരുത്.",
+  mr:"मी सहमत आहे: रिपोर्टचे फोटो आणि स्कॅनची चित्रे internet वरून BAPU reader कडे आणि एका AI service कडे जातील, जी भारताबाहेर असू शकते. एक radiologist (डॉक्टर) सुद्धा ती पाहतील. ती BAPU च्या server वर 7 दिवस राहतील, मग पुसली जातील. 'माझी केस पुसा' दाबून आधीच पुसता येईल. आधार किंवा bank च्या पेपरचा फोटो काढू नका."},
+ disc:{ en:"AI can make mistakes.", kn:"AI ತಪ್ಪು ಮಾಡಬಹುದು.", hi:"AI गलती कर सकता है।", ta:"AI தவறு செய்யலாம்.", te:"AI తప్పు చేయవచ్చు.", ml:"AI-ക്ക് തെറ്റ് പറ്റാം.", mr:"AI चुकू शकते." },
+ hosp:{ en:"Please go to the hospital today and take this report with you.", kn:"ಇವತ್ತೇ ಆಸ್ಪತ್ರೆಗೆ ಹೋಗಿ, ಈ ರಿಪೋರ್ಟ್ ಜೊತೆಗೆ ತಗೊಂಡು ಹೋಗಿ.", hi:"आज ही अस्पताल जाइए, और यह रिपोर्ट साथ ले जाइए।", ta:"இன்றே ஆஸ்பத்திரிக்கு போங்கள், இந்த ரிப்போர்ட்டை கூட எடுத்துச் செல்லுங்கள்.", te:"ఈ రోజే హాస్పిటల్‌కి వెళ్ళండి, ఈ రిపోర్ట్ తీసుకెళ్ళండి.", ml:"ഇന്നുതന്നെ ആശുപത്രിയിൽ പോകൂ, ഈ റിപ്പോർട്ട് കൂടെ കൊണ്ടുപോകൂ.", mr:"आजच हॉस्पिटलला जा, आणि हा रिपोर्ट सोबत घेऊन जा." },
+ del:{ en:"Delete my case", kn:"ನನ್ನ ಕೇಸ್ ಡಿಲೀಟ್ ಮಾಡಿ", hi:"मेरा केस मिटाएँ", ta:"என் கேஸை அழி", te:"నా కేసు తొలగించండి", ml:"എന്റെ കേസ് മായ്ക്കുക", mr:"माझी केस पुसा" },
+ delSure:{ en:"Press again to delete it for good", kn:"ಡಿಲೀಟ್ ಮಾಡೋಕೆ ಇನ್ನೊಮ್ಮೆ ಒತ್ತಿ", hi:"मिटाने के लिए फिर से दबाएँ", ta:"அழிக்க மீண்டும் அழுத்துங்கள்", te:"తొలగించడానికి మళ్ళీ నొక్కండి", ml:"മായ്ക്കാൻ വീണ്ടും അമർത്തുക", mr:"पुसण्यासाठी पुन्हा दाबा" },
+ deleted:{ en:"Deleted. Nothing of this case is kept.", kn:"ಡಿಲೀಟ್ ಆಯ್ತು. ಈ ಕೇಸ್‌ನ ಏನೂ ಇಟ್ಕೊಂಡಿಲ್ಲ.", hi:"मिटा दिया। इस केस का कुछ भी नहीं रखा गया।", ta:"அழிக்கப்பட்டது. இந்த கேஸின் எதுவும் வைக்கப்படவில்லை.", te:"తొలగించబడింది. ఈ కేసులో ఏదీ ఉంచలేదు.", ml:"മായ്ച്ചു. ഈ കേസിന്റെ ഒന്നും സൂക്ഷിച്ചിട്ടില്ല.", mr:"पुसली. या केसचे काहीही ठेवलेले नाही." },
+ priv:{ en:"Questions about your data, or to have it deleted: Krishna Kumar, grievance officer, {c}.", kn:"ನಿಮ್ಮ ಡೇಟಾ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಇದ್ರೆ ಅಥವಾ ಡಿಲೀಟ್ ಮಾಡಿಸಬೇಕು ಅಂದ್ರೆ: Krishna Kumar, grievance officer, {c}.", hi:"अपने डेटा के बारे में सवाल हों या उसे मिटवाना हो: Krishna Kumar, grievance officer, {c}।", ta:"உங்கள் தரவு பற்றி கேள்வி இருந்தால் அல்லது அழிக்க வேண்டுமென்றால்: Krishna Kumar, grievance officer, {c}.", te:"మీ డేటా గురించి ప్రశ్నలు ఉంటే లేదా తొలగించాలంటే: Krishna Kumar, grievance officer, {c}.", ml:"നിങ്ങളുടെ ഡാറ്റയെക്കുറിച്ച് ചോദ്യങ്ങളുണ്ടെങ്കിൽ അല്ലെങ്കിൽ മായ്ക്കണമെങ്കിൽ: Krishna Kumar, grievance officer, {c}.", mr:"तुमच्या डेटाबद्दल प्रश्न असतील किंवा तो पुसायचा असेल तर: Krishna Kumar, grievance officer, {c}." }
+};
+function L(){ var v = ""; try { v = localStorage.getItem("bapu-radtest-lang") || ""; } catch(e){} return LANGS.indexOf(v) >= 0 ? v : "kn"; }
+function tt(k, lang){ return T[k][lang || L()] || T[k].en; }
+function both(k, lang){ lang = lang || L(); return esc(tt(k, lang)) + (lang === "en" ? "" : '<span class="en">' + esc(T[k].en) + "</span>"); }
+function drawLang(){
+  $("lang").value = L(); $("consentText").innerHTML = both("consent");
+  var c = CONTACT ? esc(CONTACT) : "[email to be added]";
+  $("privLine").innerHTML = esc(tt("priv")).replace("{c}", c) + (L() === "en" ? "" : '<br>' + esc(T.priv.en).replace("{c}", c));
+}
+function errMsg(code){ var e = ERR[code] || ERR.fail; return esc(e[0]) + '<span class="en">' + esc(e[1]) + "</span>"; }
+
+function post(body){
+  if (!navigator.onLine) return Promise.resolve({ code:"offline" });
+  return fetch(API, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(body) })
+    .then(function(r){ return r.json().catch(function(){ return { code:"fail" }; }); })
+    .catch(function(){ return { code:"fail" }; });
+}
+function deviceId(){
+  try { var v = localStorage.getItem("bapu-radtest-id"); if (v) return v;
+    var a = new Uint8Array(18); crypto.getRandomValues(a);
+    v = btoa(String.fromCharCode.apply(null, a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+    localStorage.setItem("bapu-radtest-id", v); return v; } catch(e){ return "nostorage-" + Date.now() + "-x"; }
+}
+
+/* ---------- language ---------- */
+$("lang").onchange = function(){ try { localStorage.setItem("bapu-radtest-lang", this.value); } catch(e){} drawLang(); };
+drawLang();
+
+/* ---------- tabs ---------- */
+document.querySelector("nav").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  ["pSend","pMine","pRad"].forEach(function(id){ $(id).hidden = id !== b.dataset.p; });
+  if (b.dataset.p === "pMine") drawMine();
+});
+
+/* ---------- files ---------- */
+var rep = [], scans = [];
+function toB64(buf){ var s = "", a = new Uint8Array(buf), i, n = 0x8000; for (i = 0; i < a.length; i += n) s += String.fromCharCode.apply(null, a.subarray(i, i + n)); return btoa(s); }
+function readBuf(file){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = no; r.readAsArrayBuffer(file); }); }
+/* Photos are made smaller on the phone (longest side 2000 px) so they send quickly on 4G. */
+function shrink(file, max, q){
+  return new Promise(function(ok, no){
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){ var s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); var d = c.toDataURL("image/jpeg", q); ok({ type:"image/jpeg", data: d.split(",")[1], name: file.name, thumb: d }); };
+    im.onerror = function(){ URL.revokeObjectURL(url); no(new Error("img")); }; im.src = url; });
+}
+function isDicomBuf(buf){ var a = new Uint8Array(buf); return a.length > 132 && a[128] === 68 && a[129] === 73 && a[130] === 67 && a[131] === 77; }
+function addReport(files){
+  Array.prototype.forEach.call(files, function(f){
+    if (rep.length >= 4) return;
+    if (f.type === "application/pdf") readBuf(f).then(function(b){ rep = [{ type:"application/pdf", data: toB64(b), name: f.name }]; drawFiles(); });
+    else shrink(f, 2000, 0.85).then(function(x){ if (rep.length && rep[0].type === "application/pdf") rep = []; rep.push(x); drawFiles(); })
+      .catch(function(){ show($("sendMsg"), "err", errMsg("photo")); });
+  });
+}
+function addScans(files){
+  Array.prototype.forEach.call(files, function(f){
+    if (scans.length >= 6) return;
+    readBuf(f).then(function(b){
+      if (isDicomBuf(b)) { scans.push({ type:"application/dicom", data: toB64(b), name: f.name }); drawFiles(); }
+      else if (/^image\//.test(f.type)) shrink(f, 2048, 0.92).then(function(x){ scans.push(x); drawFiles(); });
+      else show($("sendMsg"), "err", errMsg("photo"));
+    });
+  });
+}
+function drawFiles(){
+  function row(list, el){ el.innerHTML = list.map(function(f, i){
+    return '<span class="thumb">' + (f.thumb ? '<img alt="" src="' + f.thumb + '">' : (f.type === "application/pdf" ? "📄 PDF" : "🩻 DICOM")) +
+      '<button data-i="' + i + '" aria-label="Remove">✕</button></span>'; }).join("");
+    el.onclick = function(e){ var b = e.target.closest("button"); if (b){ list.splice(+b.dataset.i, 1); drawFiles(); } }; }
+  row(rep, $("repList")); row(scans, $("scanList"));
+}
+$("bRepCam").onclick = function(){ $("repCam").click(); };
+$("bRepFile").onclick = function(){ $("repFile").click(); };
+$("bScan").onclick = function(){ $("scanFile").click(); };
+$("repCam").onchange = function(){ addReport(this.files); this.value = ""; };
+$("repFile").onchange = function(){ addReport(this.files); this.value = ""; };
+$("scanFile").onchange = function(){ addScans(this.files); this.value = ""; };
+
+/* ---------- send ---------- */
+function myCases(){ try { return JSON.parse(localStorage.getItem("bapu-radtest-cases") || "[]"); } catch(e){ return []; } }
+function saveCase(c){ var l = myCases().filter(function(x){ return x.case !== c.case; }); l.unshift(c); localStorage.setItem("bapu-radtest-cases", JSON.stringify(l.slice(0, 20))); }
+$("bSend").onclick = function(){
+  var m = $("sendMsg");
+  if (!rep.length) return show(m, "err", errMsg("need_report"));
+  if (!$("consent").checked) return show(m, "err", errMsg("consent"));
+  var b = this; b.disabled = true;
+  show(m, "info", "ಓದ್ತಾ ಇದ್ದೀವಿ… ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಆಗುತ್ತೆ.<span class=\"en\">Reading… this takes about a minute.</span>");
+  post({ action:"submit", consent:true, device: deviceId(), lang: L(),
+    report: rep.map(function(f){ return { type:f.type, data:f.data, name:f.name }; }),
+    scans: scans.map(function(f){ return { type:f.type, data:f.data, name:f.name }; }) })
+  .then(function(j){
+    b.disabled = false;
+    if (j.code !== "ok") return show(m, "err", errMsg(j.code));
+    var c = { case: j.case, key: j.key, at: new Date().toISOString() };
+    saveCase(c);
+    rep = []; scans = []; drawFiles(); $("consent").checked = false; m.innerHTML = "";
+    showResult(m, c, Object.assign({ case: j.case }, j.reading || {}));
+  });
+};
+
+/* ---------- my result ---------- */
+function drawMine(){
+  var l = myCases();
+  $("mineList").innerHTML = l.length ? l.map(function(c){
+    return '<div class="box">Case <b>' + esc(c.case) + '</b> <span class="small">' + esc(new Date(c.at).toLocaleString()) +
+      '</span><br><button class="btn sm" data-c="' + esc(c.case) + '">ನೋಡಿ · Check</button></div>'; }).join("")
+    : '<p class="small">ಇನ್ನೂ ಯಾವ ರಿಪೋರ್ಟ್ ಕಳುಹಿಸಿಲ್ಲ. No reports sent from this phone yet.</p>';
+}
+$("mineList").onclick = function(e){ var b = e.target.closest("button[data-c]"); if (!b) return;
+  var c = myCases().filter(function(x){ return x.case === b.dataset.c; })[0]; if (c) check(c); };
+$("bAddCase").onclick = function(){
+  var c = { case: $("mCode").value.trim().toUpperCase(), key: $("mKey").value.trim().toUpperCase(), at: new Date().toISOString() };
+  if (!/^R-\d{4}-\d{4}$/.test(c.case) || !/^[A-Z0-9]{6}$/.test(c.key)) return show($("result"), "err", "Code looks like R-1234-5678, key has 6 letters or numbers.");
+  saveCase(c); drawMine(); check(c);
+};
+var lastSigned = null;
+function check(c){
+  var el = $("result"); show(el, "info", "…");
+  post({ action:"status", case: c.case, key: c.key }).then(function(j){
+    if (j.code === "not_found") return show(el, "err", "ಈ code ಸಿಗಲಿಲ್ಲ (7 ದಿನದ ಮೇಲೆ ಡಿಲೀಟ್ ಆಗುತ್ತೆ).<span class=\"en\">Not found. Cases are deleted after 7 days.</span>");
+    if (j.code !== "ok") return show(el, "err", errMsg(j.code));
+    showResult(el, c, Object.assign({ case: c.case }, j));
+  });
+}
+/* The patient's result: the reading at once (or the radiologist's words once signed), small disclaimer,
+   voice, PDF, case code and key, and Delete my case. No "not signed yet" line (Krish, 22 Dec 2026). */
+function showResult(el, c, r){
+  lastSigned = r;
+  el.innerHTML = resultHtml(r) +
+    '<button class="btn" id="bListen">🔊 ಓದಿ ಹೇಳಿ</button><button class="btn" id="bPdf">📄 PDF</button>' +
+    '<p class="small" id="vPriv">\'ಓದಿ ಹೇಳಿ\' ಒತ್ತಿದಾಗ ಪದಗಳು voice ಮಾಡೋಕೆ Sarvam AI servers ಗೆ ಹೋಗುತ್ತೆ. When you press Read aloud, the words go to Sarvam AI to make the voice.</p>' +
+    '<p class="small">Case <b>' + esc(c.case) + '</b> · Key <b>' + esc(c.key) + '</b><br>ಈ code ಮತ್ತು key ಬರೆದು ಇಟ್ಕೊಳ್ಳಿ. Keep the code and key: they open this result on any phone.</p>' +
+    '<button class="btn del" id="bDel">🗑 ' + esc(tt("del", r.lang)) + '</button><div id="delMsg"></div>';
+  var lang = r.lang || "kn", say = r.plain_local || r.plain_en;
+  $("bListen").onclick = function(){ Voice.toggle(say + (r.hospital ? " " + tt("hosp", r.plain_local ? lang : "en") : "") + " " + tt("disc", r.plain_local ? lang : "en"), this, r.plain_local ? lang : "en"); };
+  $("bPdf").onclick = function(){ printResult(r); };
+  $("bDel").onclick = function(){ deleteCase(c, this, lang); };
+}
+function deleteCase(c, b, lang){
+  if (!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "🗑 " + tt("delSure", lang); return; }
+  b.disabled = true;
+  post({ action:"delete", case: c.case, key: c.key }).then(function(j){
+    if (j.code !== "ok" && j.code !== "not_found"){ b.disabled = false; return show($("delMsg"), "err", errMsg(j.code)); }
+    try { localStorage.setItem("bapu-radtest-cases", JSON.stringify(myCases().filter(function(x){ return x.case !== c.case; }))); } catch(e){}
+    var host = b.closest("#result") || b.closest("#sendMsg") || b.parentNode;
+    host.innerHTML = '<div class="msg ok">' + both("deleted", lang) + "</div>"; drawMine();
+  });
+}
+function signedLine(r){ return r.status === "signed" ? "✔ Radiologist: " + esc(r.radiologist) + " · Reg. no. " + esc(r.reg) + " · " + esc(new Date(r.signed_at).toLocaleString("en-IN")) : ""; }
+function discLine(r){ var l = r.plain_local ? (r.lang || "kn") : "en"; return esc(tt("disc", l)) + (l === "en" ? "" : " " + esc(T.disc.en)); }
+function resultHtml(r){
+  var l = r.lang || "kn", loc = r.plain_local ? '<div class="kn">' + esc(r.plain_local) + '</div>' + (r.hospital ? '<div class="hosp">' + esc(tt("hosp", l)) + '</div>' : "") + "<hr>" : "";
+  return '<div class="card">' + loc + '<div class="entext">' + esc(r.plain_en) + '</div>' + (r.hospital ? '<div class="hosp">' + esc(T.hosp.en) + '</div>' : "") +
+    (signedLine(r) ? '<p class="small">' + signedLine(r) + "</p>" : "") + '<p class="disc">' + discLine(r) + '</p></div>';
+}
+function printResult(r){
+  $("print").innerHTML = '<h1>BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್ / Scan report reading</h1>' +
+    '<p>Case ' + esc(r.case) + '</p>' + (r.plain_local ? '<div class="kn">' + esc(r.plain_local) + '</div>' + (r.hospital ? '<p class="hosp">' + esc(tt("hosp", r.lang)) + '</p>' : "") : "") +
+    '<h2>English</h2><div class="entext">' + esc(r.plain_en) + '</div>' + (r.hospital ? '<p class="hosp">' + esc(T.hosp.en) + '</p>' : "") +
+    (signedLine(r) ? '<p>' + signedLine(r) + '</p>' : "") + '<p class="disc">' + discLine(r) + '</p>';
+  window.print();
+}
+
+/* ---------- Kannada voice: Sarvam (Kavitha) through BAPU's voice function, phone voice if that fails ---------- */
+var Voice = (function(){
+  var q = [], gen = 0, el = null, btn = null, on = false, vlang = "kn";   /* on: reading started and not stopped, also while the voice is still loading */
+  function pieces(t){ var out = [], cur = ""; String(t).split(/(?<=[.?!\u0964])\s+/).forEach(function(s){
+      if (cur && (cur + " " + s).length > 480){ out.push(cur); cur = s; } else cur = cur ? cur + " " + s : s; });
+    if (cur) out.push(cur); return out.map(function(x){ return x.slice(0, 590); }); }
+  function phone(text){ try { var u = new SpeechSynthesisUtterance(text); u.lang = BCP[vlang] || "kn-IN"; speechSynthesis.speak(u); } catch(e){} }
+  function stop(){ on = false; gen++; q = []; if (el) el.pause(); try { speechSynthesis.cancel(); } catch(e){} if (btn) btn.textContent = "🔊 ಓದಿ ಹೇಳಿ"; }
+  function next(my){
+    if (my !== gen) return; var t = q.shift(); if (!t){ stop(); return; }
+    fetch(VOICE, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ text:t, lang: vlang, device: deviceId(), speaker:"kavitha" }) })
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (my !== gen) return;
+        if (!j || j.code !== "ok"){ phone([t].concat(q).join(" ")); q = []; return; }
+        el = el || new Audio(); el.src = "data:audio/wav;base64," + j.audio; el.onended = function(){ next(my); }; el.play().catch(function(){});
+      }).catch(function(){ if (my === gen){ phone([t].concat(q).join(" ")); q = []; } });
+  }
+  return { toggle: function(text, b, lang){ if (on || q.length || (el && !el.paused)){ stop(); return; } on = true; btn = b; vlang = lang || "kn"; b.textContent = "⏹ ನಿಲ್ಲಿಸಿ"; gen++; q = pieces(text); next(gen); } };
+})();
+
+/* ======================= RADIOLOGIST ======================= */
+var R = { code: sessionStorage.getItem("bapu-radtest-rcode") || "", cur: null, files: [], view: null };
+function rpost(body){ body.rcode = R.code; return post(body); }
+$("bRLogin").onclick = function(){ R.code = $("rcode").value.replace(/\D/g, ""); loadList(true); };
+$("bRefresh").onclick = function(){ loadList(); };
+$("bROut").onclick = function(){ R.code = ""; sessionStorage.removeItem("bapu-radtest-rcode"); $("radList").hidden = true; $("radCase").hidden = true; $("radLogin").hidden = false; };
+var AG = { agree:["Agrees","normal"], partly:["Partly agrees","follow_up"], differ:["Differs: look closely","hospital_today"] };
+var LV = { normal:"Nothing that needs action", follow_up:"Follow-up as the report says", hospital_today:"Hospital today" };
+function loadList(fromLogin){
+  rpost({ action:"rad_list" }).then(function(j){
+    if (j.code === "rcode"){ R.code = ""; sessionStorage.removeItem("bapu-radtest-rcode"); return show($("rMsg"), "err", "That radiologist code is not right."); }
+    if (j.code !== "ok") return show($("rMsg"), "err", errMsg(j.code));
+    sessionStorage.setItem("bapu-radtest-rcode", R.code);
+    $("radLogin").hidden = true; $("radList").hidden = false; $("radCase").hidden = true;
+    var cs = j.cases.slice().sort(function(a, b){ return (a.status === "signed") - (b.status === "signed"); });
+    $("caseRows").innerHTML = cs.length ? cs.map(function(c){
+      return "<tr><td><b>" + esc(c.case) + '</b><br><span class="small">' + esc(new Date(c.at).toLocaleString("en-IN")) + "</span></td><td>" +
+        esc(c.modality) + " " + esc(c.body_part) + '</td><td><span class="chip ' + esc(c.proposed) + '">' + esc(LV[c.proposed] || c.proposed) + "</span>" + (c.agreement && c.agreement !== "none" ? '<br><span class="chip ' + AG[c.agreement][1] + '">' + esc(AG[c.agreement][0]) + "</span>" : "") + "</td><td>" +
+        c.scans + "</td><td>" + (c.status === "signed" ? '<span class="chip signed">Signed</span>' : "Waiting") +
+        '</td><td><button class="btn sm" data-c="' + esc(c.case) + '">Open</button></td></tr>'; }).join("")
+      : '<tr><td colspan="6" class="small">No cases yet.</td></tr>';
+  });
+}
+$("caseRows").onclick = function(e){ var b = e.target.closest("button[data-c]"); if (b) openCase(b.dataset.c); };
+if (R.code) loadList();
+
+function li(arr, f){ return arr && arr.length ? "<ul>" + arr.map(f || function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : '<p class="small">None.</p>'; }
+function openCase(code){
+  $("radCase").hidden = false; $("radCase").innerHTML = '<div class="msg info">Opening ' + esc(code) + "…</div>";
+  rpost({ action:"rad_open", case: code }).then(function(j){
+    if (j.code !== "ok") return show($("radCase"), "err", errMsg(j.code));
+    R.cur = j; R.files = j.files; var d = j.draft, signed = j.status === "signed", hasScans = j.files.some(function(f){ return f.role === "scan"; });
+    var q = encodeURIComponent((d.body_part || "") + " " + (d.findings.filter(function(f){ return f.abnormal; }).map(function(f){ return f.as_written; })[0] || ""));
+    $("radList").hidden = true;
+    $("radCase").innerHTML =
+      '<button class="btn sm" id="bBack">← All cases</button> <b>' + esc(j.case) + "</b> · " + esc(d.modality) + " " + esc(d.body_part) + (d.study_date ? " · " + esc(d.study_date) : "") +
+      '<div class="rgrid"><div>' +
+        '<div class="flist" id="flist">' + j.files.map(function(f, i){ return '<button class="btn sm" data-i="' + i + '">' + (f.role === "report" ? "Report " : "🩻 Scan ") +
+          (i + 1) + (f.type === "application/dicom" ? " (DICOM)" : f.type === "application/pdf" ? " (PDF)" : "") + "</button>"; }).join("") + "</div>" +
+        '<div class="vtools">' + (j.files.some(function(f){ return f.type === "application/dicom"; }) ? '<button class="btn" id="bOhif">🩻 Open DICOM in OHIF viewer (full screen)</button>' : "") +
+          '<a class="btn sm" target="_blank" rel="noopener" href="' + OHIF + 'localbasic/">OHIF with files from my computer</a></div><div id="ohifMsg"></div>' +
+        '<div class="vtools" id="vtools"></div><div class="viewer" id="viewer"></div>' +
+        (hasScans ? "" : '<div class="warn">No scan pictures were sent with this case. You can only check the written report.</div>') +
+      '</div><div class="draft">' +
+        '<div class="warn"><b>AI draft from the written report.</b> Not a diagnosis. It has not looked at the images. Check every line.</div>' +
+        '<p class="small">The patient already sees the AI\'s plain reading' + (d.lang && d.lang !== "kn" && d.lang !== "en" ? " (language: " + esc(d.lang) + ")" : "") + '. Once you sign, your words replace it.</p>' +
+        "<h3>Findings (as written → plain words)</h3>" + li(d.findings, function(f){ return "<li" + (f.abnormal ? ' class="abn"' : "") + ">“" + esc(f.as_written) + "” → " + esc(f.plain_en) + "</li>"; }) +
+        "<h3>AI impression, written blind</h3><p class=\"small\">A separate reading saw only the findings, never the doctor's impression.</p>" +
+        '<div class="warn" style="white-space:pre-wrap">' + (esc(String(d.ai_impression || "").replace(/\*\*/g, "")) || "Not made for this case.") + "</div>" +
+        (d.impression_missing
+          ? '<h3 class="abn">No impression printed in this report</h3><p class="small">The AI impression above is the only one. Check it against the images.</p>'
+          : "<h3>Doctor's impression as printed</h3><p>" + esc(d.impression_as_written) + "</p>" +
+            (d.agreement !== "none" ? '<p>Match: <span class="chip ' + (AG[d.agreement] || [""])[1] + '">' + esc((AG[d.agreement] || [d.agreement])[0]) + "</span> " + esc(d.agreement_reason) + "</p>" : "")) +
+        ((d.measurements || []).length ? "<h3>Measurements as printed</h3>" + li(d.measurements) : "") +
+        (d.scores.length ? "<h3>Scores printed in the report</h3>" + li(d.scores, function(s){ return "<li><b>" + esc(s.system) + " " + esc(s.value) + "</b>: " + esc(s.standard_meaning_en) + "</li>"; }) : "") +
+        (d.follow_up_as_written ? "<h3>Follow-up as written</h3><p>" + esc(d.follow_up_as_written) + "</p>" : "") +
+        (d.inconsistencies.length ? '<h3 class="abn">Possible inconsistencies</h3>' + li(d.inconsistencies) : "") +
+        (d.unclear.length ? "<h3>Could not read</h3>" + li(d.unclear) : "") +
+        "<h3>Please confirm on the images</h3>" + li(d.check_in_images, function(x){ return '<li><label><input type="checkbox"> ' + esc(x) + "</label></li>"; }) +
+        '<p>AI suggests: <span class="chip ' + esc(d.proposed_level) + '">' + esc(LV[d.proposed_level]) + "</span> " + esc(d.level_reason) + "</p>" +
+        refLinks(d, q) +
+        (signed ? signedView(j) : signForm(d, hasScans)) +
+      "</div></div>";
+    $("bBack").onclick = function(){ $("radCase").hidden = true; loadList(); };
+    if ($("bOhif")) $("bOhif").onclick = function(){ openOhif(this); };
+    $("flist").onclick = function(e){ var b = e.target.closest("button[data-i]"); if (b) viewFile(+b.dataset.i); };
+    var first = j.files.findIndex(function(f){ return f.role === "scan"; }); viewFile(first >= 0 ? first : 0);
+    if (!signed) wireSign(hasScans);
+  });
+}
+/* Radiopaedia reference links (22 Dec 2026): one per standard term the AI named, one per printed score system.
+   Links only. Radiopaedia's text is not copied into BAPU (its licence is non-commercial). PubMed for evidence. */
+function rpLink(t){ return '<a target="_blank" rel="noopener" href="https://radiopaedia.org/search?lang=gb&scope=articles&q=' + encodeURIComponent(t) + '">' + esc(t) + "</a>"; }
+function refLinks(d, q){
+  var seen = {}, terms = (d.reference_terms || []).concat((d.scores || []).map(function(s){ return s.system === "Other" ? "" : s.system; }))
+    .filter(function(t){ var k = String(t).toLowerCase(); if (!t || seen[k]) return false; seen[k] = 1; return true; });
+  return "<h3>Look up (Radiopaedia reference)</h3>" +
+    (terms.length ? '<p class="small">' + terms.map(rpLink).join(" · ") + "</p>"
+                  : '<p class="small"><a target="_blank" rel="noopener" href="https://radiopaedia.org/search?lang=gb&scope=articles&q=' + q + '">Radiopaedia search</a></p>') +
+    '<p class="small">Evidence: <a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/?term=' + (terms[0] ? encodeURIComponent(terms[0]) : q) + '">PubMed</a>. Reference only: what you sign comes from the images.</p>';
+}
+function signedView(j){ var s = j.signed || {};
+  return '<div class="box"><b>Signed</b> by ' + esc(s.name) + " (Reg. no. " + esc(s.reg) + "), " + esc(new Date(j.signed_at).toLocaleString("en-IN")) +
+    '<br><span class="chip ' + esc(s.level) + '">' + esc(LV[s.level]) + '</span><div class="card"><div class="kn">' + esc(s.plain_kn) + '</div><hr><div class="entext">' + esc(s.plain_en) + "</div></div></div>"; }
+function signForm(d, hasScans){
+  var differ = d.agreement === "differ";
+  return '<div class="box"><h3>What the patient will read</h3>' +
+    '<label>English (edit freely)</label><textarea id="sEn">' + esc(d.plain_en) + "</textarea>" +
+    '<button class="btn sm" id="bKn">Make Kannada again from my English</button>' +
+    '<label>Kannada</label><textarea id="sKn">' + esc(d.plain_kn) + "</textarea>" +
+    "<h3>Advice line</h3>" + ["normal","follow_up","hospital_today"].map(function(v){
+      return '<label class="tick"><input type="radio" name="lvl" value="' + v + '"' + (v === d.proposed_level ? " checked" : "") + "><span>" + esc(LV[v]) +
+        (v === "hospital_today" ? ' <span class="small">(adds: “' + esc(FIX.hospKn) + "”)</span>" : "") + "</span></label>"; }).join("") +
+    '<label>Private note (not shown to the patient)</label><textarea id="sNote" style="min-height:60px"></textarea>' +
+    '<label class="tick"><input type="checkbox" id="tRead"><span>I have read the written report myself.</span></label>' +
+    (hasScans ? '<label class="tick"><input type="checkbox" id="tLook"><span>I have looked at the images myself, not only this draft.</span></label>'
+              : '<label class="tick"><input type="checkbox" id="tNoImg"><span>No images were sent. I am signing on the written report only.</span></label>') +
+    (differ ? '<label class="tick"><input type="checkbox" id="tDiffer"><span class="abn">The AI impression and the printed impression differ. I have looked at that point on the images myself.</span></label>' : "") +
+    '<input type="text" id="sName" placeholder="Your name (Dr …)"><input type="text" id="sReg" placeholder="KMC registration no." style="margin-top:6px">' +
+    '<button class="btn go" id="bSign" style="margin-top:10px">Sign and send to patient</button><div id="signMsg"></div></div>';
+}
+var SIGNERR = { need_name:"Please type your name.", need_reg:"Please type your registration number.", need_level:"Please choose the advice line.",
+  need_text:"Both the English and the Kannada text are needed.", need_read:"Please tick that you read the written report.",
+  need_look:"Please tick that you looked at the images yourself.", need_noimg:"Please tick that no images were sent.", need_differ:"The AI and the report differ: please tick that you checked that point.", already:"This case is already signed." };
+function wireSign(hasScans){
+  $("bKn").onclick = function(){ var b = this; b.disabled = true; b.textContent = "Making Kannada…";
+    rpost({ action:"rad_kannada", case: R.cur.case, plain_en: $("sEn").value }).then(function(j){ b.disabled = false; b.textContent = "Make Kannada again from my English";
+      if (j.code === "ok") $("sKn").value = j.plain_kn; else show($("signMsg"), "err", errMsg(j.code)); }); };
+  $("bSign").onclick = function(){ var b = this, lvl = document.querySelector('input[name=lvl]:checked');
+    b.disabled = true;
+    rpost({ action:"rad_sign", case: R.cur.case, plain_en: $("sEn").value, plain_kn: $("sKn").value, level: lvl ? lvl.value : "",
+      note: $("sNote").value, name: $("sName").value, reg: $("sReg").value, read_report: $("tRead").checked,
+      looked_images: hasScans ? $("tLook").checked : false, saw_differ: $("tDiffer") ? $("tDiffer").checked : false, no_images_ok: hasScans ? false : $("tNoImg").checked })
+    .then(function(j){ b.disabled = false;
+      if (j.code === "ok"){ show($("signMsg"), "ok", "Signed. The patient can now see it."); openCase(R.cur.case); }
+      else show($("signMsg"), "err", esc(SIGNERR[j.code] || "Could not sign: " + j.code)); }); };
+}
+
+
+/* ---------- OHIF: the full free DICOM viewer used by hospitals worldwide. We read each DICOM's picture fields here,
+   the server adds 1-hour links, and OHIF opens in a new tab. No patient name or ID is sent. ---------- */
+var UIDROOT = "2.25.";
+function fakeUid(){ var a = new Uint32Array(3); crypto.getRandomValues(a); return UIDROOT + a[0] + "" + a[1] + "" + a[2]; }
+function ohifMeta(ds){
+  var str = function(t){ var v = ds.string(t); return v ? v.trim() : undefined; },
+      num = function(t){ var v = str(t); if (v === undefined) return undefined; var n = parseFloat(v.split("\\")[0]); return isFinite(n) ? n : undefined; },
+      arr = function(t){ var v = str(t); return v ? v.split("\\").map(Number).filter(function(x){ return isFinite(x); }) : undefined; },
+      u16 = function(t){ return ds.elements[t] ? ds.uint16(t) : undefined; };
+  var m = { StudyInstanceUID: str("x0020000d"), SeriesInstanceUID: str("x0020000e"), SOPInstanceUID: str("x00080018"),
+    SOPClassUID: str("x00080016") || "1.2.840.10008.5.1.4.1.1.7", Modality: str("x00080060") || "OT", StudyDate: str("x00080020"), StudyTime: str("x00080030"),
+    StudyDescription: str("x00081030"), SeriesDescription: str("x0008103e"), SeriesNumber: num("x00200011"), InstanceNumber: num("x00200013"),
+    Rows: u16("x00280010"), Columns: u16("x00280011"), BitsAllocated: u16("x00280100"), BitsStored: u16("x00280101"), HighBit: u16("x00280102"),
+    PixelRepresentation: u16("x00280103"), SamplesPerPixel: u16("x00280002") || 1, PhotometricInterpretation: str("x00280004"),
+    PixelSpacing: arr("x00280030"), ImageOrientationPatient: arr("x00200037"), ImagePositionPatient: arr("x00200032"),
+    FrameOfReferenceUID: str("x00200052"), SliceThickness: num("x00180050"), WindowCenter: num("x00281050"), WindowWidth: num("x00281051"),
+    RescaleIntercept: num("x00281052"), RescaleSlope: num("x00281053"), NumberOfFrames: num("x00280008"), PlanarConfiguration: u16("x00280006") };
+  Object.keys(m).forEach(function(k){ if (m[k] === undefined || m[k] === "") delete m[k]; });
+  return m;
+}
+function openOhif(btn){
+  var msg = $("ohifMsg"), tab = window.open("about:blank", "_blank");  /* opened now so the phone does not block it */
+  btn.disabled = true; show(msg, "info", "Preparing the DICOM files for OHIF…");
+  var study = fakeUid(), series = {};
+  loadDicomLib().then(function(){
+    return Promise.all(R.files.map(function(f, i){
+      if (f.type !== "application/dicom") return null;
+      return fetch(f.url).then(function(r){ return r.arrayBuffer(); }).then(function(buf){
+        var m = ohifMeta(dicomParser.parseDicom(new Uint8Array(buf), { untilTag: "x7fe00010" }));
+        m.StudyInstanceUID = m.StudyInstanceUID || study;
+        m.SeriesInstanceUID = m.SeriesInstanceUID || (series[m.Modality] = series[m.Modality] || fakeUid());
+        m.SOPInstanceUID = m.SOPInstanceUID || fakeUid();
+        return { i: i, metadata: m };
+      }).catch(function(){ return null; });
+    }));
+  }).then(function(list){
+    list = list.filter(Boolean);
+    return fetch(OHIF_API, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ rcode: R.code, case: R.cur.case, instances: list }) })
+      .then(function(r){ return r.json(); });
+  }).then(function(j){
+    btn.disabled = false;
+    if (!j || j.code !== "ok"){ if (tab) tab.close(); return show(msg, "err", "OHIF could not be prepared (" + esc(j && j.code) + "). The simple viewer below still works."); }
+    var u = OHIF + "viewer/dicomjson/?url=" + encodeURIComponent(j.url) + "&StudyInstanceUIDs=" + encodeURIComponent(j.study);
+    if (tab) tab.location.href = u; else window.open(u, "_blank");
+    show(msg, "ok", "OHIF opened in a new tab. Its links work for 1 hour; press the button again after that.");
+  }).catch(function(){ btn.disabled = false; if (tab) tab.close(); show(msg, "err", "OHIF could not be prepared. The simple viewer below still works."); });
+}
+
+/* ---------- image viewer: zoom, brightness, contrast; DICOM window/level and frames ---------- */
+function viewFile(i){
+  var f = R.files[i], v = $("viewer"), t = $("vtools"); if (!f) return;
+  document.querySelectorAll("#flist button").forEach(function(b){ b.classList.toggle("on", +b.dataset.i === i); });
+  v.innerHTML = ""; t.innerHTML = "";
+  if (!f.url){ v.innerHTML = '<p style="color:#fff">File link missing.</p>'; return; }
+  if (f.type === "application/pdf"){ v.innerHTML = '<p style="color:#fff;padding:20px"><a style="color:#ffd" target="_blank" rel="noopener" href="' + esc(f.url) + '">Open the PDF report</a></p>'; return; }
+  var st = { zoom:1, bright:100, contrast:100, inv:false };
+  function tools(extra){ t.innerHTML = 'Zoom <button class="btn sm" data-z="-">−</button><button class="btn sm" data-z="+">+</button>' + extra +
+    '<button class="btn sm" data-inv="1">Invert</button><a class="btn sm" target="_blank" rel="noopener" href="' + esc(f.url) + '">Download</a>'; }
+  if (f.type !== "application/dicom"){
+    tools(' Brightness <input type="range" min="40" max="200" value="100" id="vb"> Contrast <input type="range" min="40" max="300" value="100" id="vc">');
+    var im = new Image(); im.alt = "Scan"; im.src = f.url; v.appendChild(im);
+    var apply = function(){ im.style.transform = "scale(" + st.zoom + ")"; im.style.filter = "brightness(" + st.bright + "%) contrast(" + st.contrast + "%)" + (st.inv ? " invert(1)" : ""); };
+    im.onload = function(){ st.zoom = Math.min(1, (v.clientWidth - 4) / im.naturalWidth); apply(); };
+    $("vb").oninput = function(){ st.bright = +this.value; apply(); }; $("vc").oninput = function(){ st.contrast = +this.value; apply(); };
+    t.onclick = function(e){ var b = e.target.closest("button"); if (!b) return; if (b.dataset.z) st.zoom *= b.dataset.z === "+" ? 1.25 : 0.8; if (b.dataset.inv) st.inv = !st.inv; apply(); };
+    return;
+  }
+  v.innerHTML = '<p style="color:#fff">Loading DICOM…</p>';
+  Promise.all([loadDicomLib(), fetch(f.url).then(function(r){ return r.arrayBuffer(); })]).then(function(x){
+    var d = parseDicom(x[1]);
+    if (d.error){ v.innerHTML = '<p style="color:#fff;padding:20px">' + esc(d.error) + ' Use Download and open it in your own DICOM viewer.</p>'; return; }
+    var c = document.createElement("canvas"); c.width = d.cols; c.height = d.rows; v.innerHTML = ""; v.appendChild(c);
+    st.wc = d.wc; st.ww = d.ww; st.frame = 0; st.zoom = Math.min(1, (v.clientWidth - 4) / d.cols) || 1;
+    tools(' Window <input type="range" id="vw" min="1" max="' + Math.max(4000, Math.round(d.range)) + '" value="' + Math.round(d.ww) + '"> Level <input type="range" id="vl" min="' +
+      Math.round(d.min) + '" max="' + Math.round(d.max) + '" value="' + Math.round(d.wc) + '">' +
+      (d.frames > 1 ? ' Frame <input type="range" id="vf" min="1" max="' + d.frames + '" value="1">' : "") + ' <span id="vinfo" class="small" style="color:inherit"></span>');
+    var draw = function(){ drawDicom(c, d, st); c.style.transform = "scale(" + st.zoom + ")"; $("vinfo").textContent = "W " + Math.round(st.ww) + " L " + Math.round(st.wc) + (d.modality ? " · " + d.modality : ""); };
+    $("vw").oninput = function(){ st.ww = +this.value; draw(); }; $("vl").oninput = function(){ st.wc = +this.value; draw(); };
+    if ($("vf")) $("vf").oninput = function(){ st.frame = +this.value - 1; draw(); };
+    t.onclick = function(e){ var b = e.target.closest("button"); if (!b) return; if (b.dataset.z) st.zoom *= b.dataset.z === "+" ? 1.25 : 0.8; if (b.dataset.inv) st.inv = !st.inv; draw(); };
+    draw();
+  }).catch(function(){ v.innerHTML = '<p style="color:#fff;padding:20px">Could not open this DICOM here. Use Download and open it in your own DICOM viewer.</p>'; });
+}
+var libP = null;
+function loadDicomLib(){ if (window.dicomParser) return Promise.resolve(); if (libP) return libP;
+  libP = new Promise(function(ok, no){ var s = document.createElement("script"); s.src = DICOM_LIB; s.onload = ok; s.onerror = function(){ libP = null; no(); }; document.head.appendChild(s); }); return libP; }
+/* Only uncompressed DICOM is drawn here. Compressed files are offered as a download for the radiologist's own viewer. */
+function parseDicom(buf){
+  var ds; try { ds = dicomParser.parseDicom(new Uint8Array(buf)); } catch(e){ return { error:"This DICOM file could not be read." }; }
+  var ts = ds.string("x00020010") || "1.2.840.10008.1.2";
+  if (ts !== "1.2.840.10008.1.2" && ts !== "1.2.840.10008.1.2.1") return { error:"This DICOM is compressed (" + ts + "), which this quick viewer cannot draw." };
+  var px = ds.elements.x7fe00010; if (!px) return { error:"This DICOM has no picture in it." };
+  var rows = ds.uint16("x00280010"), cols = ds.uint16("x00280011"), bits = ds.uint16("x00280100") || 16, signed = ds.uint16("x00280103") === 1,
+    spp = ds.uint16("x00280002") || 1, pi = (ds.string("x00280004") || "MONOCHROME2").trim(), frames = parseInt(ds.string("x00280008") || "1", 10) || 1,
+    slope = parseFloat(ds.string("x00281053") || "1") || 1, icpt = parseFloat(ds.string("x00281052") || "0") || 0;
+  var per = rows * cols * spp, bytes = per * (bits / 8);
+  if (px.dataOffset + bytes > buf.byteLength) return { error:"This DICOM looks cut short." };
+  var get = function(fr){ var off = px.dataOffset + fr * bytes, copy = buf.slice(off, off + bytes);
+    return bits === 16 ? (signed ? new Int16Array(copy) : new Uint16Array(copy)) : new Uint8Array(copy); };
+  var a = get(0), mn = Infinity, mx = -Infinity, k; for (k = 0; k < a.length; k += 7){ var vv = a[k] * slope + icpt; if (vv < mn) mn = vv; if (vv > mx) mx = vv; }
+  var wc = parseFloat((ds.string("x00281050") || "").split("\\")[0]), ww = parseFloat((ds.string("x00281051") || "").split("\\")[0]);
+  if (!(ww > 0)) { wc = (mn + mx) / 2; ww = Math.max(1, mx - mn); }
+  return { rows:rows, cols:cols, spp:spp, pi:pi, frames:Math.min(frames, Math.floor((buf.byteLength - px.dataOffset) / bytes)), slope:slope, icpt:icpt,
+    get:get, min:mn, max:mx, range:mx - mn, wc:wc, ww:ww, modality:(ds.string("x00080060") || "").trim() };
+}
+function drawDicom(c, d, st){
+  var ctx = c.getContext("2d"), img = ctx.createImageData(d.cols, d.rows), a = d.get(st.frame || 0), o = img.data, n = d.rows * d.cols, i, lo = st.wc - st.ww / 2, inv = (d.pi === "MONOCHROME1") !== !!st.inv;
+  for (i = 0; i < n; i++){
+    var r, g, b;
+    if (d.spp === 3){ r = a[i * 3]; g = a[i * 3 + 1]; b = a[i * 3 + 2]; if (st.inv){ r = 255 - r; g = 255 - g; b = 255 - b; } }
+    else { var v = ((a[i] * d.slope + d.icpt) - lo) / st.ww * 255; v = v < 0 ? 0 : v > 255 ? 255 : v; if (inv) v = 255 - v; r = g = b = v; }
+    o[i * 4] = r; o[i * 4 + 1] = g; o[i * 4 + 2] = b; o[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+</script>
+</body>
+</html>
