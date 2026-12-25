@@ -13,8 +13,8 @@
       tick:"Please tick the box above first.", wait:"Looking up research… about 15 seconds.", src:"Sources (in English):",
       fail:"Research could not be fetched just now. Please try again in a little while.", nocredit:"EvidenceMD credits are used up.", slow:"This took too long. Please try again.", busy:"Too many requests just now. Please try again in a minute.",
       signin:"Please sign in again.", ended:"This test has ended.",
-      login:"EvidenceMD sign-in (test, until 4 Jan 2027)", email:"Email", send:"Send code", code:"Code from the email", go:"Sign in", out:"Sign out",
-      sent:"Code sent. Check your email (and the spam folder).", notallowed:"This email is not allowed for this test.", mailfail:"The code email could not be sent.", wait2:"Too many codes asked. Wait a few minutes.", badcode:"That code did not work. Check it and try again.", on:"Signed in. The research button shows under blood and X-ray readings with something out of range."},
+      login:"EvidenceMD sign-in (test, until 4 Jan 2027)", email:"Email", send:"Send sign-in email", code:"Code from the email (only if it shows one)", go:"Sign in", out:"Sign out",
+      sent:"Email sent. Open it on this phone and tap the link: it brings you back here, signed in. (Check the spam folder too.) If the email shows a number instead, type it below.", notallowed:"This email is not allowed for this test.", mailfail:"The code email could not be sent.", wait2:"Too many codes asked. Wait a few minutes.", badcode:"That code did not work. Check it and try again.", on:"Signed in. The research button shows under blood and X-ray readings with something out of range."},
     kn:{title:"📚 ರಿಸರ್ಚ್ ಏನು ಹೇಳುತ್ತೆ", btn:"📚 ಈ results ಬಗ್ಗೆ ರಿಸರ್ಚ್ ಏನು ಹೇಳುತ್ತೆ ನೋಡಿ",
       consent:"ನಾನು ಒಪ್ಪುತ್ತೇನೆ: range ಹೊರಗೆ ಇರೋ test ಹೆಸರು, values ಮತ್ತು normal range ಮಾತ್ರ BAPU, ಮೆಡಿಕಲ್ ರಿಸರ್ಚ್ ನೋಡೋಕೆ EvidenceMD ಗೆ (ಅಮೆರಿಕದ ಕಂಪನಿ) ಕಳುಹಿಸುತ್ತೆ. ಹೆಸರು, ಫೋಟೋ, ಫೋನ್ ನಂಬರ್, ವಯಸ್ಸು, ಆಸ್ಪತ್ರೆ ಹೆಸರು ಕಳುಹಿಸಲ್ಲ. EvidenceMD ಈ ಮಾಹಿತಿ ಇಟ್ಕೊಳ್ಳಲ್ಲ ಅಂತ ಹೇಳುತ್ತೆ. ಬರೋ ಉತ್ತರ ಡಾಕ್ಟರ್ ನೋಡೋಕೆ ರಿಸರ್ಚ್ ಮಾಹಿತಿ, diagnosis ಅಲ್ಲ. ಬೇಡ ಅಂದ್ರೂ ಪರವಾಗಿಲ್ಲ, BAPU reading ಹಾಗೇ ಇರುತ್ತೆ.",
       tick:"ಮೊದಲು ಮೇಲಿನ box ಟಿಕ್ ಮಾಡಿ.", wait:"ರಿಸರ್ಚ್ ನೋಡ್ತಾ ಇದ್ದೀವಿ… ಸುಮಾರು 15 ಸೆಕೆಂಡ್.", src:"ಆಧಾರ (English ನಲ್ಲಿ):",
@@ -92,6 +92,14 @@
     paintBox(box, o, l);
   };
   /* The sign-in box: only with ?emd=1 in the address, or when this phone is already signed in. English only (one user). */
+  /* Coming back from the sign-in link in the email: Supabase puts the sign-in in the address after #. Keep it on this
+     phone, then clean the address. The server still checks every request is from the one allowed email. */
+  (function fromLink(){
+    var h = location.hash || ""; if (!/access_token=/.test(h)) return;
+    var q = {}; h.replace(/^#/, "").split("&").forEach(function(kv){ var i = kv.indexOf("="); if (i > 0) q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); });
+    if (q.access_token && q.refresh_token) setS({ access_token: q.access_token, refresh_token: q.refresh_token, expires_at: +q.expires_at || (Date.now() / 1000 + 3000) });
+    try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+  })();
   function loginBox(){
     if (!open || !(/[?&]emd=1\b/.test(location.search) || getS())) return;
     var p = document.createElement("div"); p.id = "emdLogin"; p.className = "card"; p.style.cssText = "max-width:520px;margin:24px auto;padding:12px";
@@ -108,7 +116,7 @@
       if (s) return void (document.getElementById("emdOut").onclick = function(){ setS(null); paint(); });
       var em = function(){ return document.getElementById("emdEmail").value.trim(); };
       document.getElementById("emdSend").onclick = function(){
-        var e = em(); post({ action: "code", email: e }).then(function(j){ paint(T.en[j.code === "sent" ? "sent" : j.code === "notallowed" ? "notallowed" : j.code === "wait" ? "wait2" : j.code === "ended" ? "ended" : "mailfail"]); document.getElementById("emdEmail").value = e; })
+        var e = em(); post({ action: "code", email: e, back: location.origin + location.pathname + "?emd=1" }).then(function(j){ paint(T.en[j.code === "sent" ? "sent" : j.code === "notallowed" ? "notallowed" : j.code === "wait" ? "wait2" : j.code === "ended" ? "ended" : "mailfail"]); document.getElementById("emdEmail").value = e; })
           .catch(function(){ paint(T.en.mailfail); });
       };
       document.getElementById("emdGo").onclick = function(){
