@@ -13,7 +13,7 @@
       tick:"Please tick the box above first.", wait:"Looking up research… about 15 seconds.", src:"Sources (in English):",
       fail:"Research could not be fetched just now. Please try again in a little while.", nocredit:"EvidenceMD credits are used up.", slow:"This took too long. Please try again.", busy:"Too many requests just now. Please try again in a minute.",
       signin:"Please sign in again.", ended:"This test has ended.",
-      login:"EvidenceMD sign-in (test, until 4 Jan 2027)", email:"Email", send:"Send code", code:"6-digit code from the email", go:"Sign in", out:"Sign out",
+      login:"EvidenceMD sign-in (test, until 4 Jan 2027)", email:"Email", send:"Send code", code:"Code from the email", go:"Sign in", out:"Sign out",
       sent:"Code sent. Check your email (and the spam folder).", notallowed:"This email is not allowed for this test.", mailfail:"The code email could not be sent.", wait2:"Too many codes asked. Wait a few minutes.", badcode:"That code did not work. Check it and try again.", on:"Signed in. The research button shows under blood and X-ray readings with something out of range."},
     kn:{title:"📚 ರಿಸರ್ಚ್ ಏನು ಹೇಳುತ್ತೆ", btn:"📚 ಈ results ಬಗ್ಗೆ ರಿಸರ್ಚ್ ಏನು ಹೇಳುತ್ತೆ ನೋಡಿ",
       consent:"ನಾನು ಒಪ್ಪುತ್ತೇನೆ: range ಹೊರಗೆ ಇರೋ test ಹೆಸರು, values ಮತ್ತು normal range ಮಾತ್ರ BAPU, ಮೆಡಿಕಲ್ ರಿಸರ್ಚ್ ನೋಡೋಕೆ EvidenceMD ಗೆ (ಅಮೆರಿಕದ ಕಂಪನಿ) ಕಳುಹಿಸುತ್ತೆ. ಹೆಸರು, ಫೋಟೋ, ಫೋನ್ ನಂಬರ್, ವಯಸ್ಸು, ಆಸ್ಪತ್ರೆ ಹೆಸರು ಕಳುಹಿಸಲ್ಲ. EvidenceMD ಈ ಮಾಹಿತಿ ಇಟ್ಕೊಳ್ಳಲ್ಲ ಅಂತ ಹೇಳುತ್ತೆ. ಬರೋ ಉತ್ತರ ಡಾಕ್ಟರ್ ನೋಡೋಕೆ ರಿಸರ್ಚ್ ಮಾಹಿತಿ, diagnosis ಅಲ್ಲ. ಬೇಡ ಅಂದ್ರೂ ಪರವಾಗಿಲ್ಲ, BAPU reading ಹಾಗೇ ಇರುತ್ತೆ.",
