@@ -259,6 +259,8 @@ function tagClass(it){
 }
 var FL = {ok:"fOk", watch:"fWatch", doctor_today:"fOut", hospital_today:"fHosp", info:"fInfo"}; // 17 Dec: doctor_today label is "Out of range", not "Show a doctor"
 function draw(o, live){
+  /* 25 Dec 2026 (Krish's "go live"): EvidenceMD box, shown only on Krish's signed-in phone until 4 Jan 2027 (evidence-login.js). Added, nothing else changed. */
+  if (window.BAPU_EVIDENCE) setTimeout(function(){ window.BAPU_EVIDENCE(o, live, demo, kind, lang()); }, 0);
   if (!live && !talking) stopVoice();
   last = o; lastMsg = "";
   var en = lang() === "en", h = "";
