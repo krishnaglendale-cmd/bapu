@@ -321,18 +321,53 @@ function draw(o, live){
      a comparison with an earlier report of the same person kept on this phone (report-compare.js). Added, nothing above changed. */
   var cmpOn = !live && (o.kind || kind) === "blood" && o.items && o.items.length && window.BAPU_CMP;
   if (cmpOn) h += '<div class="card" id="rCmp"></div>';
+  /* 25 Dec 2026 (Krish, PDF TEST COPY): save the reading as a PDF on the phone, the way the scan reader does: the phone's
+     own print screen has "Save as PDF". Only the reading box goes into the PDF. Nothing is sent anywhere. */
+  if (!live) h += '<button type="button" class="go" id="rPdf">' + esc(rp("savePdf")) + '</button><p class="note">' + esc(rp("pdfHint")) + '</p>';
   if (!live) h += '<button type="button" class="go" id="rAgain">' + esc(r("again")) + '</button>';
   $("rOut").innerHTML = h;
   if (cmpOn) drawCmp(o);
   $("rListen").onclick = function(){ if (talking) return stopVoice(); readAloud(last, streaming); };
   if (!live) voiceFeed(o, true); // a voice already running from the line-by-line reading carries on to the end
   if (live) return;
+  $("rPdf").onclick = function(){ printReading(o); };
   $("rAgain").onclick = function(){ cmpKept = false; stopVoice(); last = null; lastMsg = ""; photos = []; $("rOut").innerHTML = ""; paint(); pane.scrollIntoView(); };
   [].forEach.call($("rOut").querySelectorAll(".rfind"), function(b){
     b.onclick = function(){ var m = o.medicines[+b.dataset.m];
       if (o.kind === "strip"){ var x = stripPick(m); if (x) showMed(x); return; }   /* strip: open exactly the medicine BAPU matched */
       findPrice((m.generic || m.name).replace(/\(.*?\)/g, "")); };
   });
+}
+/* ---- Save as PDF (25 Dec 2026, TEST COPY) ---- */
+var RP = {
+  en:{savePdf:"📄 Save as PDF", pdfHint:"On the next screen, choose \"Save as PDF\". The PDF stays on this phone.", made:"Made on this phone by BAPU"},
+  kn:{savePdf:"📄 PDF ಆಗಿ ಸೇವ್ ಮಾಡಿ", pdfHint:"ಮುಂದಿನ screen ನಲ್ಲಿ \"Save as PDF\" ಆರಿಸಿ. PDF ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತೆ.", made:"BAPU ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾಡಿದ್ದು"},
+  hi:{savePdf:"📄 PDF में सेव करें", pdfHint:"अगली screen पर \"Save as PDF\" चुनें। PDF इसी फोन में रहेगी।", made:"BAPU ने इस फोन पर बनाया"},
+  ta:{savePdf:"📄 PDF ஆக சேமிக்கவும்", pdfHint:"அடுத்த screen-இல் \"Save as PDF\" தேர்ந்தெடுங்கள். PDF இந்த phone-இலேயே இருக்கும்.", made:"BAPU இந்த phone-இல் உருவாக்கியது"},
+  te:{savePdf:"📄 PDF గా సేవ్ చేయండి", pdfHint:"తర్వాతి screen లో \"Save as PDF\" ఎంచుకోండి. PDF ఈ phone లోనే ఉంటుంది.", made:"BAPU ఈ phone లో తయారు చేసింది"},
+  ml:{savePdf:"📄 PDF ആയി സേവ് ചെയ്യൂ", pdfHint:"അടുത്ത screen-ൽ \"Save as PDF\" തിരഞ്ഞെടുക്കൂ. PDF ഈ phone-ൽ തന്നെ ഇരിക്കും.", made:"BAPU ഈ phone-ൽ ഉണ്ടാക്കിയത്"},
+  mr:{savePdf:"📄 PDF म्हणून सेव्ह करा", pdfHint:"पुढच्या screen वर \"Save as PDF\" निवडा. PDF याच फोनवर राहील.", made:"BAPU ने या फोनवर बनवले"}
+};
+function rp(k){ return (RP[lang()] || RP.en)[k] || RP.en[k]; }
+function printReading(o){
+  var out = $("rOut"), box = out.querySelector(".card"); if (!box) return;
+  var hosp = out.querySelector(".result.hosp");
+  var p = document.getElementById("rPrint");
+  if (!p){
+    p = document.createElement("div"); p.id = "rPrint"; document.body.appendChild(p);
+    var st = document.createElement("style");
+    st.textContent = "#rPrint{display:none}@media print{body>*:not(#rPrint){display:none!important}#rPrint{display:block!important;color:#000;font-size:12pt}#rPrint button{display:none!important}#rPrint details{display:block}#rPrint h1{font-size:16pt;margin:0 0 4px}}";
+    document.head.appendChild(st);
+  }
+  var c = box.cloneNode(true);
+  [].forEach.call(c.querySelectorAll("button,audio"), function(b){ b.remove(); });
+  [].forEach.call(c.querySelectorAll("details"), function(d){ d.open = true; });
+  var d = new Date(), dd = ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear();
+  var kn = { rx: "kRx", blood: "kBlood", xray: "kXray", strip: "kStrip" }[o.kind || kind];
+  p.innerHTML = '<h1>BAPU · ' + esc(kn ? r(kn) : r("tab")) + '</h1><p class="src">' + esc(rp("made")) + ' · ' + dd + '</p>';
+  if (hosp) p.appendChild(hosp.cloneNode(true));
+  p.appendChild(c);
+  window.print();
 }
 /* ---- Compare with an earlier report (20 Dec 2026). Kept only on this phone, only after the person taps Keep.
    Colours and lines are Krish's (report-compare.js has the numbers). Amber wherever possible; red only for sugar
