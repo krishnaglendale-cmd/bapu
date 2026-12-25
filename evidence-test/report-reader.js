@@ -46,7 +46,7 @@ var pane = document.createElement("section");
 pane.id = "pane-report"; pane.hidden = true;
 pane.innerHTML =
   '<p class="note" id="rIntro"></p>' +
-  '<a class="go" id="rScanLink" href="scan/" style="display:block;text-align:center;text-decoration:none">\u00a0</a>' +   /* 22 Dec, Krish's yes: button to the live scan reader */
+  '<a class="go" id="rScanLink" href="../scan/" style="display:block;text-align:center;text-decoration:none">\u00a0</a>' +   /* 22 Dec, Krish's yes: button to the live scan reader */
   '<p class="note" id="rTip"></p>' +
   '<p class="qhead" id="rKind"></p><div class="rk" id="rKinds">' +
   '<button type="button" data-k="rx" aria-pressed="false"></button><button type="button" data-k="blood" aria-pressed="false"></button><button type="button" data-k="xray" aria-pressed="false"></button><button type="button" data-k="strip" aria-pressed="false"></button></div>' +
