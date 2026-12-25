@@ -8,19 +8,31 @@
   var URL_EV = window.BAPU_EVIDENCE_URL !== undefined ? window.BAPU_EVIDENCE_URL : "https://cfrvjmbeqebqtfnchvqg.supabase.co/functions/v1/bapu-evidence";
   var END = Date.parse("2027-01-04T18:30:00Z"), KEY = "bapu_emd_session";
   var T = {
-    en:{title:"📚 What research says", btn:"📚 Show what research says about these results",
+    en:{prep:"📝 Prepare the whole report for EvidenceMD (personal details removed)", preparing:"Removing personal details… about 20 seconds.",
+      check:"Check this text before sending. Remove anything that still shows who the person is. Age and gender stay.",
+      consent2:"I agree: BAPU will send the text of this report, with the history, findings and all test values, to EvidenceMD, a company in the USA, to look up medical research. Before sending, BAPU removes the name, phone number, address, ID numbers, hospital or lab name, doctor names and dates. Only age and gender are kept, because they matter clinically. EvidenceMD says it does not keep this information. The answer is research information for a doctor to weigh, not a diagnosis. Saying no is fine: BAPU's reading stays the same.",
+      send2:"📚 Send this text to EvidenceMD", wait2:"EvidenceMD is reviewing the report… up to a minute.",
+      title:"📚 What research says", btn:"📚 Show what research says about these results",
       consent:"I agree: BAPU will send only the test names, values and normal ranges that are outside the range to EvidenceMD, a company in the USA, to look up medical research. No name, photo, phone number, age or hospital name is sent. EvidenceMD says it does not keep this information. The answer is research information for a doctor to weigh, not a diagnosis. Saying no is fine: BAPU's reading stays the same.",
       tick:"Please tick the box above first.", wait:"Looking up research… about 15 seconds.", src:"Sources (in English):",
       fail:"Research could not be fetched just now. Please try again in a little while.", nocredit:"EvidenceMD credits are used up.", slow:"This took too long. Please try again.", busy:"Too many requests just now. Please try again in a minute.",
       signin:"Please sign in again.", ended:"This test has ended.",
       login:"EvidenceMD sign-in (test, until 4 Jan 2027)", email:"Email", send:"Send sign-in email", code:"Code from the email (only if it shows one)", go:"Sign in", out:"Sign out",
       sent:"Email sent. Open it on this phone and tap the link in it: BAPU opens again, signed in. (Check the spam folder too.)", notallowed:"This email is not the one allowed for this test. Check the spelling.", mailfail:"The code email could not be sent.", wait2:"Too many codes asked. Wait a few minutes.", badcode:"That code did not work. Check it and try again.", on:"Signed in. The research button shows under blood and X-ray readings with something out of range."},
-    kn:{title:"📚 ರಿಸರ್ಚ್ ಏನು ಹೇಳುತ್ತೆ", btn:"📚 ಈ results ಬಗ್ಗೆ ರಿಸರ್ಚ್ ಏನು ಹೇಳುತ್ತೆ ನೋಡಿ",
+    kn:{prep:"📝 ಪೂರ್ತಿ ರಿಪೋರ್ಟ್ EvidenceMD ಗೆ ರೆಡಿ ಮಾಡಿ (ವೈಯಕ್ತಿಕ ವಿವರ ತೆಗೆದು)", preparing:"ವೈಯಕ್ತಿಕ ವಿವರ ತೆಗೀತಾ ಇದ್ದೀವಿ… ಸುಮಾರು 20 ಸೆಕೆಂಡ್.",
+      check:"ಕಳುಹಿಸೋ ಮುಂಚೆ ಈ text ನೋಡಿ. ಯಾರದು ಅಂತ ಗೊತ್ತಾಗೋ ಏನಾದ್ರೂ ಇದ್ರೆ ತೆಗೆಯಿರಿ. ವಯಸ್ಸು ಮತ್ತು gender ಇರುತ್ತೆ.",
+      consent2:"ನಾನು ಒಪ್ಪುತ್ತೇನೆ: ಈ ರಿಪೋರ್ಟ್‌ನ text, history, findings ಮತ್ತು ಎಲ್ಲಾ test values ಜೊತೆ, BAPU ಮೆಡಿಕಲ್ ರಿಸರ್ಚ್ ನೋಡೋಕೆ EvidenceMD ಗೆ (ಅಮೆರಿಕದ ಕಂಪನಿ) ಕಳುಹಿಸುತ್ತೆ. ಕಳುಹಿಸೋ ಮುಂಚೆ BAPU ಹೆಸರು, ಫೋನ್ ನಂಬರ್, ವಿಳಾಸ, ID ನಂಬರ್, ಆಸ್ಪತ್ರೆ ಅಥವಾ lab ಹೆಸರು, ಡಾಕ್ಟರ್ ಹೆಸರು ಮತ್ತು date ತೆಗೆಯುತ್ತೆ. ಕ್ಲಿನಿಕಲ್ ಆಗಿ ಮುಖ್ಯ ಆಗಿರೋದ್ರಿಂದ ವಯಸ್ಸು ಮತ್ತು gender ಮಾತ್ರ ಇರುತ್ತೆ. EvidenceMD ಈ ಮಾಹಿತಿ ಇಟ್ಕೊಳ್ಳಲ್ಲ ಅಂತ ಹೇಳುತ್ತೆ. ಬರೋ ಉತ್ತರ ಡಾಕ್ಟರ್ ನೋಡೋಕೆ ರಿಸರ್ಚ್ ಮಾಹಿತಿ, diagnosis ಅಲ್ಲ. ಬೇಡ ಅಂದ್ರೂ ಪರವಾಗಿಲ್ಲ, BAPU reading ಹಾಗೇ ಇರುತ್ತೆ.",
+      send2:"📚 ಈ text EvidenceMD ಗೆ ಕಳುಹಿಸಿ", wait2:"EvidenceMD ರಿಪೋರ್ಟ್ ನೋಡ್ತಾ ಇದೆ… ಒಂದು ನಿಮಿಷದವರೆಗೆ.",
+      title:"📚 ರಿಸರ್ಚ್ ಏನು ಹೇಳುತ್ತೆ", btn:"📚 ಈ results ಬಗ್ಗೆ ರಿಸರ್ಚ್ ಏನು ಹೇಳುತ್ತೆ ನೋಡಿ",
       consent:"ನಾನು ಒಪ್ಪುತ್ತೇನೆ: range ಹೊರಗೆ ಇರೋ test ಹೆಸರು, values ಮತ್ತು normal range ಮಾತ್ರ BAPU, ಮೆಡಿಕಲ್ ರಿಸರ್ಚ್ ನೋಡೋಕೆ EvidenceMD ಗೆ (ಅಮೆರಿಕದ ಕಂಪನಿ) ಕಳುಹಿಸುತ್ತೆ. ಹೆಸರು, ಫೋಟೋ, ಫೋನ್ ನಂಬರ್, ವಯಸ್ಸು, ಆಸ್ಪತ್ರೆ ಹೆಸರು ಕಳುಹಿಸಲ್ಲ. EvidenceMD ಈ ಮಾಹಿತಿ ಇಟ್ಕೊಳ್ಳಲ್ಲ ಅಂತ ಹೇಳುತ್ತೆ. ಬರೋ ಉತ್ತರ ಡಾಕ್ಟರ್ ನೋಡೋಕೆ ರಿಸರ್ಚ್ ಮಾಹಿತಿ, diagnosis ಅಲ್ಲ. ಬೇಡ ಅಂದ್ರೂ ಪರವಾಗಿಲ್ಲ, BAPU reading ಹಾಗೇ ಇರುತ್ತೆ.",
       tick:"ಮೊದಲು ಮೇಲಿನ box ಟಿಕ್ ಮಾಡಿ.", wait:"ರಿಸರ್ಚ್ ನೋಡ್ತಾ ಇದ್ದೀವಿ… ಸುಮಾರು 15 ಸೆಕೆಂಡ್.", src:"ಆಧಾರ (English ನಲ್ಲಿ):",
       fail:"ಈಗ ರಿಸರ್ಚ್ ತರೋಕೆ ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", nocredit:"EvidenceMD credits ಮುಗಿದಿದೆ.", slow:"ತುಂಬಾ ಹೊತ್ತು ಆಯ್ತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", busy:"ಈಗ ತುಂಬಾ requests ಇದೆ. ಒಂದು ನಿಮಿಷ ಬಿಟ್ಟು ಪ್ರಯತ್ನಿಸಿ.",
       signin:"ಮತ್ತೆ sign in ಮಾಡಿ.", ended:"ಈ test ಮುಗಿದಿದೆ."},
-    hi:{title:"📚 रिसर्च क्या कहती है", btn:"📚 इन results के बारे में रिसर्च क्या कहती है, देखें",
+    hi:{prep:"📝 पूरी रिपोर्ट EvidenceMD के लिए तैयार करें (निजी जानकारी हटाकर)", preparing:"निजी जानकारी हटा रहे हैं… लगभग 20 सेकंड।",
+      check:"भेजने से पहले यह text देख लें। जिससे पता चले कि यह किसकी रिपोर्ट है, ऐसा कुछ बचा हो तो हटा दें। उम्र और gender रहेंगे।",
+      consent2:"मैं सहमत हूँ: इस रिपोर्ट का text, history, findings और सभी test values के साथ, BAPU मेडिकल रिसर्च देखने के लिए EvidenceMD (अमेरिका की कंपनी) को भेजेगा। भेजने से पहले BAPU नाम, फोन नंबर, पता, ID नंबर, अस्पताल या lab का नाम, डॉक्टर के नाम और तारीखें हटा देता है। सिर्फ़ उम्र और gender रखे जाते हैं, क्योंकि क्लिनिकल रूप से ये ज़रूरी हैं। EvidenceMD कहता है कि वह यह जानकारी नहीं रखता। जवाब डॉक्टर के देखने के लिए रिसर्च की जानकारी है, diagnosis नहीं। मना करना भी ठीक है, BAPU की reading वैसी ही रहेगी।",
+      send2:"📚 यह text EvidenceMD को भेजें", wait2:"EvidenceMD रिपोर्ट देख रहा है… एक मिनट तक।",
+      title:"📚 रिसर्च क्या कहती है", btn:"📚 इन results के बारे में रिसर्च क्या कहती है, देखें",
       consent:"मैं सहमत हूँ: range से बाहर वाले test के नाम, values और normal range ही BAPU, मेडिकल रिसर्च देखने के लिए EvidenceMD (अमेरिका की कंपनी) को भेजेगा। नाम, फोटो, फोन नंबर, उम्र या अस्पताल का नाम नहीं भेजा जाता। EvidenceMD कहता है कि वह यह जानकारी नहीं रखता। जवाब डॉक्टर के देखने के लिए रिसर्च की जानकारी है, diagnosis नहीं। मना करना भी ठीक है, BAPU की reading वैसी ही रहेगी।",
       tick:"पहले ऊपर वाला box टिक करें।", wait:"रिसर्च देख रहे हैं… लगभग 15 सेकंड।", src:"स्रोत (English में):",
       fail:"अभी रिसर्च नहीं मिल पाई। थोड़ी देर बाद फिर से कोशिश करें।", nocredit:"EvidenceMD credits खत्म हो गए हैं।", slow:"बहुत देर हो गई। फिर से कोशिश करें।", busy:"अभी बहुत requests हैं। एक मिनट बाद कोशिश करें।",
@@ -45,6 +57,7 @@
   }
   var open = Date.now() < END;
   var OUT = ["watch", "doctor_today", "hospital_today"], cache = {};
+  function worthFull(o, ph){ return !!(o && o.readable && (o.kind === "blood" || o.kind === "xray") && ph && ph.length); }
   function worth(o){
     if (!o || !o.readable) return false;
     var off = (o.items || []).some(function(i){ return OUT.indexOf(i.flag) >= 0; });
@@ -55,6 +68,24 @@
     var st = cache[keyOf(o)] || {};
     var disc = (window.BAPU_RT && (window.BAPU_RT[l] || window.BAPU_RT.en).disc) || "AI can make mistakes.";
     var h = '<p class="qhead">' + esc(t(l, "title")) + '</p>';
+    if (st.full && !st.ans){
+      if (!st.text){
+        h += '<button type="button" class="go" data-prep="1"' + (st.busy ? " disabled" : "") + '>' + esc(t(l, "prep")) + '</button>';
+        if (st.busy) h += '<p class="action">' + esc(t(l, "preparing")) + '</p>';
+      } else {
+        h += '<p class="note">' + esc(t(l, "check")) + '</p><textarea data-evtext rows="12" style="width:100%;font:inherit;font-size:14px">' + esc(st.text) + '</textarea>' +
+          '<label class="consent" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-evok' + (st.ok ? " checked" : "") + '><span>' + esc(t(l, "consent2")) + '</span></label>' +
+          '<button type="button" class="go" data-ev="1"' + (st.busy ? " disabled" : "") + '>' + esc(t(l, "send2")) + '</button>';
+        if (st.busy) h += '<p class="action">' + esc(t(l, "wait2")) + '</p>';
+      }
+      if (st.err) h += '<p class="action">' + esc(t(l, st.err)) + '</p>';
+      box.innerHTML = h;
+      var pb = box.querySelector("[data-prep]"); if (pb) pb.onclick = function(){ prep(box, o, l); };
+      var ta = box.querySelector("[data-evtext]"); if (ta) ta.oninput = function(){ st.text = ta.value; };
+      var c2 = box.querySelector("[data-evok]"); if (c2) c2.onchange = function(){ st.ok = c2.checked; };
+      var b2 = box.querySelector("[data-ev]"); if (b2) b2.onclick = function(){ ask(box, o, l); };
+      return;
+    }
     if (st.ans){
       h += '<div style="white-space:pre-wrap">' + esc(st.ans.text) + '</div>';
       if (st.ans.sources && st.ans.sources.length) h += '<p class="src">' + esc(t(l, "src")) + '</p><ol style="padding-left:1.2em">' +
@@ -71,21 +102,33 @@
     var b = box.querySelector("[data-ev]");
     if (b) b.onclick = function(){ ask(box, o, l); };
   }
+  function prep(box, o, l){
+    var st = cache[keyOf(o)]; if (st.busy) return;
+    st.busy = true; st.err = null; paintBox(box, o, l);
+    token().then(function(tk){
+      if (!tk){ st.busy = false; st.err = "signin"; return; }
+      return post({ action: "prepare", kind: o.kind, images: st.photos }, tk).then(function(j){
+        st.busy = false; if (j.code === "ok" && j.text) st.text = j.text; else { if (j.code === "signin") setS(null); st.err = { slow: "slow", busy: "busy", signin: "signin", ended: "ended" }[j.code] || "fail"; } });
+    }).catch(function(){ st.busy = false; st.err = "fail"; })
+      .then(function(){ var b2 = document.getElementById("rEvidence"); if (b2) paintBox(b2, o, l); });
+  }
   function ask(box, o, l){
     var k = keyOf(o), st = cache[k] = cache[k] || {};
     if (st.busy || st.ans) return;
     var c = box.querySelector("[data-evok]");
     if (!c || !c.checked){ st.err = "tick"; return paintBox(box, o, l); }   /* nothing is sent without the tick */
     st.busy = true; st.err = null; st.ok = true; paintBox(box, o, l);
-    var body = { consent: "emd-dpdp-v1", lang: l, result: { kind: o.kind, items: (o.items || []).filter(function(i){ return OUT.indexOf(i.flag) >= 0; }).map(function(i){ return { name: i.name, value: i.value, range: i.range, flag: i.flag }; }), imaging_terms: o.imaging_terms || [] } };
+    var body = st.full ? { consent: "emd-dpdp-v2", lang: l, report_text: String(st.text || ""), result: { kind: o.kind } } : { consent: "emd-dpdp-v1", lang: l, result: { kind: o.kind, items: (o.items || []).filter(function(i){ return OUT.indexOf(i.flag) >= 0; }).map(function(i){ return { name: i.name, value: i.value, range: i.range, flag: i.flag }; }), imaging_terms: o.imaging_terms || [] } };
     token().then(function(tk){
       if (!tk){ st.busy = false; st.err = "signin"; return; }
       return post(body, tk).then(function(j){ st.busy = false; if (j.code === "ok") st.ans = j; else { if (j.code === "signin") setS(null); st.err = { nocredit: "nocredit", slow: "slow", busy: "busy", signin: "signin", ended: "ended" }[j.code] || "fail"; } });
     }).catch(function(){ st.busy = false; st.err = "fail"; })
       .then(function(){ var b2 = document.getElementById("rEvidence"); if (b2) paintBox(b2, o, l); });
   }
-  window.BAPU_EVIDENCE = function(o, live, demo, kind, l){
-    if (!open || !getS() || live || demo || !worth(o)) return;
+  window.BAPU_EVIDENCE = function(o, live, demo, kind, l, ph){
+    var full = worthFull(o, ph);
+    if (!open || !getS() || live || demo || !(full || worth(o))) return;
+    var k0 = keyOf(o); cache[k0] = cache[k0] || {}; if (full){ cache[k0].full = true; cache[k0].photos = ph; }
     var out = document.getElementById("rOut"); if (!out || document.getElementById("rEvidence")) return;
     var box = document.createElement("div"); box.id = "rEvidence"; box.className = "result plain"; box.style.marginTop = "12px";
     var card = out.querySelector(".card"); if (card && card.nextSibling) out.insertBefore(box, card.nextSibling); else out.appendChild(box);

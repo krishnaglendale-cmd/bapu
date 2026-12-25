@@ -18,6 +18,7 @@ var demo = window.BAPU_READER_DEMO === true || /(^|[#&?])demo\b/.test(location.h
 var lang = function(){ var l = document.documentElement.lang; return RT[l] ? l : "en"; };
 var r = function(k){ return RT[lang()][k] || RT.en[k] || ""; };
 var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+var lastPhotos = [];   /* EVIDENCE full-report test: the photos of the reading on screen, kept only in this page */
 var kind = "", photos = [], busy = false, last = null, lastMsg = "";
 
 /* ---- the tab and the screen ---- */
@@ -195,7 +196,7 @@ $("rRead").onclick = function(){
   RVoice.prime(); autoVoice = true; RVoice.waitLine(r("reading2"), lang());
   var ac = typeof AbortController === "function" ? new AbortController() : null, timer = setTimeout(function(){ ac && ac.abort(); }, 150000);
   fetch(READER_URL, { method:"POST", headers:{"content-type":"application/json"}, signal: ac && ac.signal,
-    body: JSON.stringify({ consent:true, device:deviceId(), kind:kind, lang:lang(), images:photos.map(function(p){ return {type:p.type, data:p.data}; }), stream:true }) })
+    body: JSON.stringify((lastPhotos = photos.map(function(p){ return {type:p.type, data:p.data}; }), { consent:true, device:deviceId(), kind:kind, lang:lang(), images:photos.map(function(p){ return {type:p.type, data:p.data}; }), stream:true })) })
   .then(function(res){
     /* 17 Dec 2026: the reading comes line by line and is shown as it arrives (older servers send it all at once). */
     var ct = (res.headers && res.headers.get("content-type")) || "";
@@ -259,7 +260,7 @@ function tagClass(it){
 }
 var FL = {ok:"fOk", watch:"fWatch", doctor_today:"fOut", hospital_today:"fHosp", info:"fInfo"}; // 17 Dec: doctor_today label is "Out of range", not "Show a doctor"
 function draw(o, live){
-  if (window.BAPU_EVIDENCE) setTimeout(function(){ window.BAPU_EVIDENCE(o, live, demo, kind, lang()); }, 0);   /* EVIDENCE TEST COPY ONLY (25 Dec) */
+  if (window.BAPU_EVIDENCE) setTimeout(function(){ window.BAPU_EVIDENCE(o, live, demo, kind, lang(), lastPhotos); }, 0);   /* EVIDENCE TEST COPY ONLY (25 Dec) */
   if (!live && !talking) stopVoice();
   last = o; lastMsg = "";
   var en = lang() === "en", h = "";
@@ -328,7 +329,7 @@ function draw(o, live){
   $("rListen").onclick = function(){ if (talking) return stopVoice(); readAloud(last, streaming); };
   if (!live) voiceFeed(o, true); // a voice already running from the line-by-line reading carries on to the end
   if (live) return;
-  $("rAgain").onclick = function(){ cmpKept = false; stopVoice(); last = null; lastMsg = ""; photos = []; $("rOut").innerHTML = ""; paint(); pane.scrollIntoView(); };
+  $("rAgain").onclick = function(){ lastPhotos = []; cmpKept = false; stopVoice(); last = null; lastMsg = ""; photos = []; $("rOut").innerHTML = ""; paint(); pane.scrollIntoView(); };
   [].forEach.call($("rOut").querySelectorAll(".rfind"), function(b){
     b.onclick = function(){ var m = o.medicines[+b.dataset.m];
       if (o.kind === "strip"){ var x = stripPick(m); if (x) showMed(x); return; }   /* strip: open exactly the medicine BAPU matched */
