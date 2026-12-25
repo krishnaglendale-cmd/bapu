@@ -26,6 +26,7 @@ css.textContent = "nav{grid-template-columns:repeat(4,minmax(0,1fr))}" +
   ".rk{display:grid;gap:8px;margin:8px 0 4px}.rk button{min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer;text-align:left;padding:0 14px}" +
   ".rk button[aria-pressed=true]{border-color:var(--green);background:var(--okbg)}" +
   ".rthumbs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.rthumbs figure{margin:0;width:96px}.rthumbs img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:2px solid var(--line);display:block}" +
+  ".rpdf{width:96px;height:96px;border-radius:10px;border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;text-align:center;overflow:hidden}.rpdf small{font-weight:400;font-size:.7rem;word-break:break-all;max-height:3em;overflow:hidden;padding:0 4px}" +
   ".rthumbs button{width:100%;min-height:40px;margin-top:4px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}" +
   ".rconsent{display:flex;gap:12px;align-items:flex-start;margin:14px 0 0;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-size:.98rem}.rconsent input{width:28px;height:28px;flex:none;margin-top:2px}" +
   ".ritem{border-top:1px solid var(--line);padding:10px 0}.ritem:first-child{border-top:0}.ritem .nm{font-weight:800}.ritem .vv{font-variant-numeric:tabular-nums;font-weight:700}" +
@@ -50,6 +51,7 @@ pane.innerHTML =
   '<p class="qhead" id="rKind"></p><div class="rk" id="rKinds">' +
   '<button type="button" data-k="rx" aria-pressed="false"></button><button type="button" data-k="blood" aria-pressed="false"></button><button type="button" data-k="xray" aria-pressed="false"></button><button type="button" data-k="strip" aria-pressed="false"></button></div>' +
   '<button type="button" class="go" id="rAdd"></button><input type="file" id="rFile" accept="image/*" capture="environment" hidden>' +
+  '<button type="button" class="go" id="rGal"></button><input type="file" id="rFileG" accept="image/*,application/pdf" multiple hidden>' +   /* 25 Dec, Krish: gallery and PDF too; still 3 in all */
   '<div class="rthumbs" id="rThumbs"></div><p class="note" id="rMax"></p>' +
   '<label class="rconsent"><input type="checkbox" id="rOk"><span id="rConsent"></span></label>' +
   '<p class="rnext" id="rNext" aria-live="polite" hidden></p>' +   /* 18 Dec: the next step, shown after a photo */
@@ -76,7 +78,7 @@ function paint(){
   $("rTabTxt").textContent = r("tab"); $("rIntro").textContent = r("intro"); $("rScanLink").textContent = r("scanLink"); $("rTip").textContent = r("tip");
   $("rKind").textContent = r("kind"); $("rConsent").textContent = r("consent"); $("rRead").textContent = r("read");
   $("rMax").textContent = r("max"); $("rPrivacy").textContent = r("privacy"); $("rVoicePriv").textContent = VOICE_URL ? r("voicePrivacy") + " " + r("voicePrivacyAuto") : "";  /* 18 Dec: second sentence added, first kept as it was */
-  $("rAdd").textContent = photos.length ? r("more") : r("add");
+  $("rAdd").textContent = photos.length ? r("more") : r("add"); $("rGal").textContent = r("addGal");
   [].forEach.call($("rKinds").children, function(b){ b.textContent = r({rx:"kRx",blood:"kBlood",xray:"kXray",strip:"kStrip"}[b.dataset.k]); });
   drawThumbs(); drawFree(); nextStep(false);
   if (last) draw(last); else if (lastMsg) msg(lastMsg);
@@ -101,9 +103,26 @@ $("rKinds").addEventListener("click", function(e){
   nextStep(photos.length > 0);
 });
 $("rAdd").onclick = function(){ if (photos.length >= 3) return msg("max"); $("rFile").value = ""; $("rFile").click(); };
+/* 25 Dec 2026 (Krish): choose photos or a PDF from the phone. Photos are made smaller the same way as the camera's;
+   a PDF goes as it is (8 MB at most) and counts as one of the 3. Only the type and the data are sent, never the file name. */
+var PDF_MAX = 8000000;
+function readPdf(f){ return new Promise(function(ok, bad){ var fr = new FileReader(); fr.onload = function(){ var d = String(fr.result || "").split(",")[1] || ""; d ? ok({type:"application/pdf", data:d, name:f.name || "PDF"}) : bad(); }; fr.onerror = bad; fr.readAsDataURL(f); }); }
+$("rGal").onclick = function(){ if (photos.length >= 3) return msg("max"); $("rFileG").value = ""; $("rFileG").click(); };
+$("rFileG").onchange = function(){
+  var fs = [].slice.call(this.files || []), room = 3 - photos.length, over = fs.length > room, big = false;
+  fs = fs.slice(0, Math.max(0, room));
+  var next = function(){
+    var f = fs.shift();
+    if (!f){ paint(); if (big) msg("pdfBig"); else if (over) msg("max"); setTimeout(function(){ nextStep(true); }, 150); return; }
+    var isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
+    if (isPdf && f.size > PDF_MAX){ big = true; return next(); }
+    (isPdf ? readPdf(f) : shrink(f)).then(function(p){ photos.push(p); if (p.dark) darkOk = false; next(); }, function(){ msg("photo"); next(); });
+  };
+  next();
+};
 $("rFile").onchange = function(){ var f = this.files && this.files[0]; if (f) shrink(f).then(function(p){ photos.push(p); if (p.dark) darkOk = false; paint(); setTimeout(function(){ nextStep(true); }, 150); }, function(){ msg("photo"); }); };
 function drawThumbs(){
-  $("rThumbs").innerHTML = photos.map(function(p, i){ return '<figure><img alt="" src="data:image/jpeg;base64,' + p.data + '"><button type="button" data-i="' + i + '">' + esc(r("remove")) + '</button></figure>'; }).join("");
+  $("rThumbs").innerHTML = photos.map(function(p, i){ return '<figure>' + (p.type === "application/pdf" ? '<div class="rpdf">📄 PDF<small>' + esc(p.name || "") + '</small></div>' : '<img alt="" src="data:image/jpeg;base64,' + p.data + '">') + '<button type="button" data-i="' + i + '">' + esc(r("remove")) + '</button></figure>'; }).join("");
 }
 $("rThumbs").addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("button"); if (!b) return; photos.splice(+b.dataset.i, 1); paint(); });
 
@@ -176,7 +195,7 @@ $("rRead").onclick = function(){
   RVoice.prime(); autoVoice = true; RVoice.waitLine(r("reading2"), lang());
   var ac = typeof AbortController === "function" ? new AbortController() : null, timer = setTimeout(function(){ ac && ac.abort(); }, 150000);
   fetch(READER_URL, { method:"POST", headers:{"content-type":"application/json"}, signal: ac && ac.signal,
-    body: JSON.stringify({ consent:true, device:deviceId(), kind:kind, lang:lang(), images:photos, stream:true }) })
+    body: JSON.stringify({ consent:true, device:deviceId(), kind:kind, lang:lang(), images:photos.map(function(p){ return {type:p.type, data:p.data}; }), stream:true }) })
   .then(function(res){
     /* 17 Dec 2026: the reading comes line by line and is shown as it arrives (older servers send it all at once). */
     var ct = (res.headers && res.headers.get("content-type")) || "";
