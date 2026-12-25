@@ -14,7 +14,7 @@
       fail:"Research could not be fetched just now. Please try again in a little while.", nocredit:"EvidenceMD credits are used up.", slow:"This took too long. Please try again.", busy:"Too many requests just now. Please try again in a minute.",
       signin:"Please sign in again.", ended:"This test has ended.",
       login:"EvidenceMD sign-in (test, until 4 Jan 2027)", email:"Email", send:"Send sign-in email", code:"Code from the email (only if it shows one)", go:"Sign in", out:"Sign out",
-      sent:"Email sent. Open it on this phone and tap the link: it brings you back here, signed in. (Check the spam folder too.) If the email shows a number instead, type it below.", notallowed:"This email is not allowed for this test.", mailfail:"The code email could not be sent.", wait2:"Too many codes asked. Wait a few minutes.", badcode:"That code did not work. Check it and try again.", on:"Signed in. The research button shows under blood and X-ray readings with something out of range."},
+      sent:"Email sent. Open it on this phone and tap the link in it: BAPU opens again, signed in. (Check the spam folder too.)", notallowed:"This email is not the one allowed for this test. Check the spelling.", mailfail:"The code email could not be sent.", wait2:"Too many codes asked. Wait a few minutes.", badcode:"That code did not work. Check it and try again.", on:"Signed in. The research button shows under blood and X-ray readings with something out of range."},
     kn:{title:"📚 ರಿಸರ್ಚ್ ಏನು ಹೇಳುತ್ತೆ", btn:"📚 ಈ results ಬಗ್ಗೆ ರಿಸರ್ಚ್ ಏನು ಹೇಳುತ್ತೆ ನೋಡಿ",
       consent:"ನಾನು ಒಪ್ಪುತ್ತೇನೆ: range ಹೊರಗೆ ಇರೋ test ಹೆಸರು, values ಮತ್ತು normal range ಮಾತ್ರ BAPU, ಮೆಡಿಕಲ್ ರಿಸರ್ಚ್ ನೋಡೋಕೆ EvidenceMD ಗೆ (ಅಮೆರಿಕದ ಕಂಪನಿ) ಕಳುಹಿಸುತ್ತೆ. ಹೆಸರು, ಫೋಟೋ, ಫೋನ್ ನಂಬರ್, ವಯಸ್ಸು, ಆಸ್ಪತ್ರೆ ಹೆಸರು ಕಳುಹಿಸಲ್ಲ. EvidenceMD ಈ ಮಾಹಿತಿ ಇಟ್ಕೊಳ್ಳಲ್ಲ ಅಂತ ಹೇಳುತ್ತೆ. ಬರೋ ಉತ್ತರ ಡಾಕ್ಟರ್ ನೋಡೋಕೆ ರಿಸರ್ಚ್ ಮಾಹಿತಿ, diagnosis ಅಲ್ಲ. ಬೇಡ ಅಂದ್ರೂ ಪರವಾಗಿಲ್ಲ, BAPU reading ಹಾಗೇ ಇರುತ್ತೆ.",
       tick:"ಮೊದಲು ಮೇಲಿನ box ಟಿಕ್ ಮಾಡಿ.", wait:"ರಿಸರ್ಚ್ ನೋಡ್ತಾ ಇದ್ದೀವಿ… ಸುಮಾರು 15 ಸೆಕೆಂಡ್.", src:"ಆಧಾರ (English ನಲ್ಲಿ):",
@@ -108,9 +108,8 @@
       var s = getS(), h = '<p class="qhead">' + esc(T.en.login) + '</p>';
       if (s) h += '<p>' + esc(T.en.on) + '</p><button type="button" id="emdOut">' + esc(T.en.out) + '</button>';
       else h += '<label>' + esc(T.en.email) + ' <input id="emdEmail" type="email" autocomplete="email" style="width:100%"></label>' +
-        '<button type="button" id="emdSend">' + esc(T.en.send) + '</button>' +
-        '<label style="display:block;margin-top:8px">' + esc(T.en.code) + ' <input id="emdCode" inputmode="numeric" autocomplete="one-time-code" style="width:100%"></label>' +
-        '<button type="button" id="emdGo">' + esc(T.en.go) + '</button>';
+        '<button type="button" class="go" id="emdSend">' + esc(T.en.send) + '</button>';
+      /* 25 Dec: one button only. The sign-in is the link in the email (Supabase's free email can't show a number). */
       if (msg) h += '<p class="action">' + esc(msg) + '</p>';
       p.innerHTML = h;
       if (s) return void (document.getElementById("emdOut").onclick = function(){ setS(null); paint(); });
@@ -119,7 +118,7 @@
         var e = em(); post({ action: "code", email: e, back: location.origin + location.pathname + "?emd=1" }).then(function(j){ paint(T.en[j.code === "sent" ? "sent" : j.code === "notallowed" ? "notallowed" : j.code === "wait" ? "wait2" : j.code === "ended" ? "ended" : "mailfail"]); document.getElementById("emdEmail").value = e; })
           .catch(function(){ paint(T.en.mailfail); });
       };
-      document.getElementById("emdGo").onclick = function(){
+      if (document.getElementById("emdGo")) document.getElementById("emdGo").onclick = function(){
         var e = em(), c = document.getElementById("emdCode").value;
         post({ action: "verify", email: e, token: c }).then(function(j){ if (j.code === "ok"){ setS(j.session); paint(); } else { paint(T.en[j.code === "notallowed" ? "notallowed" : "badcode"]); document.getElementById("emdEmail").value = e; } })
           .catch(function(){ paint(T.en.badcode); });
