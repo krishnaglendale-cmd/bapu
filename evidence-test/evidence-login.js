@@ -3,7 +3,7 @@
    - Sign-in: a 6-digit code sent to the one allowed email (the server refuses any other address and sends nothing).
    - Ends by itself on 4 Jan 2027 (server date; the page also hides the box after that).
    - Before anything goes to EvidenceMD, the consent box must be ticked for that reading (DPDP).
-   - Only out-of-range test names, values and printed ranges, or X-ray finding words, are sent. No name, no photo. */
+   - Short mode: only out-of-range test names, values and ranges. Whole-report mode: the report text with personal details removed, shown to Krish to check and edit before sending. */
 (function(){
   var URL_EV = window.BAPU_EVIDENCE_URL !== undefined ? window.BAPU_EVIDENCE_URL : "https://cfrvjmbeqebqtfnchvqg.supabase.co/functions/v1/bapu-evidence";
   var END = Date.parse("2027-01-04T18:30:00Z"), KEY = "bapu_emd_session";
@@ -18,7 +18,7 @@
       fail:"Research could not be fetched just now. Please try again in a little while.", nocredit:"EvidenceMD credits are used up.", slow:"This took too long. Please try again.", busy:"Too many requests just now. Please try again in a minute.",
       signin:"Please sign in again.", ended:"This test has ended.",
       login:"EvidenceMD sign-in (test, until 4 Jan 2027)", email:"Email", send:"Send sign-in email", code:"Code from the email (only if it shows one)", go:"Sign in", out:"Sign out",
-      sent:"Email sent. Open it on this phone and tap the link in it: BAPU opens again, signed in. (Check the spam folder too.)", notallowed:"This email is not the one allowed for this test. Check the spelling.", mailfail:"The code email could not be sent.", wait2:"Too many codes asked. Wait a few minutes.", badcode:"That code did not work. Check it and try again.", on:"Signed in. The research button shows under blood and X-ray readings with something out of range."},
+      sent:"Email sent. Open it on this phone and tap the link in it: BAPU opens again, signed in. (Check the spam folder too.)", notallowed:"This email is not the one allowed for this test. Check the spelling.", mailfail:"The code email could not be sent.", waitcode:"Too many codes asked. Wait a few minutes.", badcode:"That code did not work. Check it and try again.", on:"Signed in. The research button shows under blood and X-ray readings with something out of range."},
     kn:{prep:"📝 ಪೂರ್ತಿ ರಿಪೋರ್ಟ್ EvidenceMD ಗೆ ರೆಡಿ ಮಾಡಿ (ವೈಯಕ್ತಿಕ ವಿವರ ತೆಗೆದು)", preparing:"ವೈಯಕ್ತಿಕ ವಿವರ ತೆಗೀತಾ ಇದ್ದೀವಿ… ಸುಮಾರು 20 ಸೆಕೆಂಡ್.",
       check:"ಕಳುಹಿಸೋ ಮುಂಚೆ ಈ text ನೋಡಿ. ಯಾರದು ಅಂತ ಗೊತ್ತಾಗೋ ಏನಾದ್ರೂ ಇದ್ರೆ ತೆಗೆಯಿರಿ. ವಯಸ್ಸು ಮತ್ತು gender ಇರುತ್ತೆ.",
       consent2:"ನಾನು ಒಪ್ಪುತ್ತೇನೆ: ಈ ರಿಪೋರ್ಟ್‌ನ text, history, findings ಮತ್ತು ಎಲ್ಲಾ test values ಜೊತೆ, BAPU ಮೆಡಿಕಲ್ ರಿಸರ್ಚ್ ನೋಡೋಕೆ EvidenceMD ಗೆ (ಅಮೆರಿಕದ ಕಂಪನಿ) ಕಳುಹಿಸುತ್ತೆ. ಕಳುಹಿಸೋ ಮುಂಚೆ BAPU ಹೆಸರು, ಫೋನ್ ನಂಬರ್, ವಿಳಾಸ, ID ನಂಬರ್, ಆಸ್ಪತ್ರೆ ಅಥವಾ lab ಹೆಸರು, ಡಾಕ್ಟರ್ ಹೆಸರು ಮತ್ತು date ತೆಗೆಯುತ್ತೆ. ಕ್ಲಿನಿಕಲ್ ಆಗಿ ಮುಖ್ಯ ಆಗಿರೋದ್ರಿಂದ ವಯಸ್ಸು ಮತ್ತು gender ಮಾತ್ರ ಇರುತ್ತೆ. EvidenceMD ಈ ಮಾಹಿತಿ ಇಟ್ಕೊಳ್ಳಲ್ಲ ಅಂತ ಹೇಳುತ್ತೆ. ಬರೋ ಉತ್ತರ ಡಾಕ್ಟರ್ ನೋಡೋಕೆ ರಿಸರ್ಚ್ ಮಾಹಿತಿ, diagnosis ಅಲ್ಲ. ಬೇಡ ಅಂದ್ರೂ ಪರವಾಗಿಲ್ಲ, BAPU reading ಹಾಗೇ ಇರುತ್ತೆ.",
@@ -158,7 +158,7 @@
       if (s) return void (document.getElementById("emdOut").onclick = function(){ setS(null); paint(); });
       var em = function(){ return document.getElementById("emdEmail").value.trim(); };
       document.getElementById("emdSend").onclick = function(){
-        var e = em(); post({ action: "code", email: e, back: location.origin + location.pathname + "?emd=1" }).then(function(j){ paint(T.en[j.code === "sent" ? "sent" : j.code === "notallowed" ? "notallowed" : j.code === "wait" ? "wait2" : j.code === "ended" ? "ended" : "mailfail"]); document.getElementById("emdEmail").value = e; })
+        var e = em(); post({ action: "code", email: e, back: location.origin + location.pathname + "?emd=1" }).then(function(j){ paint(T.en[j.code === "sent" ? "sent" : j.code === "notallowed" ? "notallowed" : j.code === "wait" ? "waitcode" : j.code === "ended" ? "ended" : "mailfail"]); document.getElementById("emdEmail").value = e; })
           .catch(function(){ paint(T.en.mailfail); });
       };
       if (document.getElementById("emdGo")) document.getElementById("emdGo").onclick = function(){
