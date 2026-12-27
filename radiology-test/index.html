@@ -82,7 +82,7 @@ table.cases td,table.cases th{border-bottom:1px solid var(--line);padding:6px;te
 </head>
 <body>
 <div class="test">TEST PAGE v6 · ಟೆಸ್ಟ್ ಮಾತ್ರ · Made-up reports only, not for patients</div>
-<header><h1 data-u="title">BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್</h1><p id="hdrDisc" style="font-size:.85rem"></p></header>
+<header><h1 data-u="title">BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್</h1><p id="hdrDisc" style="font-size:.85rem" hidden></p></header>
 <div class="langbar"><label for="lang" data-u="langLbl">ಭಾಷೆ</label><select id="lang">
   <option value="kn">ಕನ್ನಡ</option><option value="en">English</option><option value="hi">हिन्दी</option><option value="ta">தமிழ்</option>
   <option value="te">తెలుగు</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option></select></div>
@@ -189,6 +189,7 @@ var T = {
   te:"నేను ఒప్పుకుంటున్నాను: రిపోర్ట్ ఫోటోలు, స్కాన్ చిత్రాలు internet ద్వారా BAPU reader కి, ఒక AI service కి వెళ్తాయి, అది భారతదేశం బయట ఉండవచ్చు. ఒక radiologist (డాక్టర్) కూడా వాటిని చూస్తారు. అవి BAPU server లో 7 రోజులు ఉంటాయి, తర్వాత తొలగించబడతాయి. 'నా కేసు తొలగించండి' నొక్కి ముందే తొలగించవచ్చు. ఆధార్ లేదా bank పేపర్ల ఫోటో తీయకండి.",
   ml:"ഞാൻ സമ്മതിക്കുന്നു: റിപ്പോർട്ട് ഫോട്ടോകളും സ്കാൻ ചിത്രങ്ങളും internet വഴി BAPU reader-ലേക്കും ഒരു AI service-ലേക്കും പോകും, അത് ഇന്ത്യയ്ക്ക് പുറത്താകാം. ഒരു radiologist (ഡോക്ടർ) ഇവ കാണും. ഇവ BAPU server-ൽ 7 ദിവസം ഉണ്ടാകും, പിന്നെ മായ്ക്കും. 'എന്റെ കേസ് മായ്ക്കുക' അമർത്തി നേരത്തെ മായ്ക്കാം. ആധാർ അല്ലെങ്കിൽ bank പേപ്പറുകളുടെ ഫോട്ടോ എടുക്കരുത്.",
   mr:"मी सहमत आहे: रिपोर्टचे फोटो आणि स्कॅनची चित्रे internet वरून BAPU reader कडे आणि एका AI service कडे जातील, जी भारताबाहेर असू शकते. एक radiologist (डॉक्टर) सुद्धा ती पाहतील. ती BAPU च्या server वर 7 दिवस राहतील, मग पुसली जातील. 'माझी केस पुसा' दाबून आधीच पुसता येईल. आधार किंवा bank च्या पेपरचा फोटो काढू नका."},
+ noImp:{ en:"This report has no final opinion written by the radiologist, so we have only explained what the report says.", kn:"ಈ ರಿಪೋರ್ಟ್‌ನಲ್ಲಿ radiologist ಬರೆದ ಕೊನೆ opinion ಇಲ್ಲ. ಅದಕ್ಕೆ ರಿಪೋರ್ಟ್‌ನಲ್ಲಿ ಇರೋದನ್ನ ಮಾತ್ರ ಸರಳವಾಗಿ ಹೇಳಿದ್ದೀವಿ.", hi:"इस रिपोर्ट में radiologist की लिखी आखिरी राय नहीं है। इसलिए हमने सिर्फ़ रिपोर्ट में लिखी बातें आसान शब्दों में बताई हैं।", ta:"இந்த ரிப்போர்ட்டில் radiologist எழுதிய இறுதி கருத்து இல்லை. அதனால் ரிப்போர்ட்டில் உள்ளதை மட்டும் எளிமையாகச் சொல்லியிருக்கிறோம்.", te:"ఈ రిపోర్ట్‌లో radiologist రాసిన చివరి అభిప్రాయం లేదు. అందుకే రిపోర్ట్‌లో ఉన్నదాన్ని మాత్రమే సులభంగా చెప్పాము.", ml:"ഈ റിപ്പോർട്ടിൽ radiologist എഴുതിയ അന്തിമ അഭിപ്രായം ഇല്ല. അതുകൊണ്ട് റിപ്പോർട്ടിൽ ഉള്ളത് മാത്രം ലളിതമായി പറഞ്ഞിരിക്കുന്നു.", mr:"या रिपोर्टमध्ये radiologist ने लिहिलेले अंतिम मत नाही. म्हणून रिपोर्टमध्ये जे लिहिले आहे तेच सोप्या शब्दांत सांगितले आहे." },
  disc:{ en:"AI can make mistakes.", kn:"AI ತಪ್ಪು ಮಾಡಬಹುದು.", hi:"AI गलती कर सकता है।", ta:"AI தவறு செய்யலாம்.", te:"AI తప్పు చేయవచ్చు.", ml:"AI-ക്ക് തെറ്റ് പറ്റാം.", mr:"AI चुकू शकते." },
  hosp:{ en:"Please go to the hospital today and take this report with you.", kn:"ಇವತ್ತೇ ಆಸ್ಪತ್ರೆಗೆ ಹೋಗಿ, ಈ ರಿಪೋರ್ಟ್ ಜೊತೆಗೆ ತಗೊಂಡು ಹೋಗಿ.", hi:"आज ही अस्पताल जाइए, और यह रिपोर्ट साथ ले जाइए।", ta:"இன்றே ஆஸ்பத்திரிக்கு போங்கள், இந்த ரிப்போர்ட்டை கூட எடுத்துச் செல்லுங்கள்.", te:"ఈ రోజే హాస్పిటల్‌కి వెళ్ళండి, ఈ రిపోర్ట్ తీసుకెళ్ళండి.", ml:"ഇന്നുതന്നെ ആശുപത്രിയിൽ പോകൂ, ഈ റിപ്പോർട്ട് കൂടെ കൊണ്ടുപോകൂ.", mr:"आजच हॉस्पिटलला जा, आणि हा रिपोर्ट सोबत घेऊन जा." },
  del:{ en:"Delete my case", kn:"ನನ್ನ ಕೇಸ್ ಡಿಲೀಟ್ ಮಾಡಿ", hi:"मेरा केस मिटाएँ", ta:"என் கேஸை அழி", te:"నా కేసు తొలగించండి", ml:"എന്റെ കേസ് മായ്ക്കുക", mr:"माझी केस पुसा" },
@@ -204,8 +205,8 @@ function L(){ var v = ""; try { v = localStorage.getItem("bapu-radtest-lang") ||
 function tt(k, lang){ return T[k][lang || L()] || T[k].en; }
 function both(k, lang){ lang = lang || L(); return esc(tt(k, lang)) + (lang === "en" ? "" : '<span class="en">' + esc(T[k].en) + "</span>"); }
 function drawLang(){
-  /* top line (Krish, 22 Dec): only "AI can make mistakes", small, in the chosen language only */
-  $("hdrDisc").textContent = tt("disc"); document.documentElement.lang = L();
+  /* 27 Dec 2026 (Krish, "Make it at the bottom"): no top line; "AI can make mistakes" sits at the bottom of the result */
+  document.documentElement.lang = L();
   [].forEach.call(document.querySelectorAll("[data-u]"), function(el){ el.textContent = u(el.getAttribute("data-u")); });
   $("lang").value = L(); $("consentText").textContent = tt("consent");
   var c = CONTACT ? esc(CONTACT) : "[email to be added]";
@@ -342,7 +343,7 @@ function showResult(el, c, r){
     '<p class="small">Case <b>' + esc(c.case) + '</b> · Key <b>' + esc(c.key) + '</b><br>' + esc(u("keep")) + '</p>' +
     '<button class="btn del" id="bDel">🗑 ' + esc(tt("del", r.lang)) + '</button><div id="delMsg"></div>';
   var lang = r.lang || "kn", say = r.plain_local || r.plain_en;
-  $("bListen").onclick = function(){ Voice.toggle(say + (r.hospital ? " " + tt("hosp", r.plain_local ? lang : "en") : "") + " " + tt("disc", r.plain_local ? lang : "en"), this, r.plain_local ? lang : "en"); };
+  $("bListen").onclick = function(){ Voice.toggle(say + (r.hospital ? " " + tt("hosp", r.plain_local ? lang : "en") : "") + (r.no_impression ? " " + tt("noImp", r.plain_local ? lang : "en") : "") + " " + tt("disc", r.plain_local ? lang : "en"), this, r.plain_local ? lang : "en"); };
   $("bPdf").onclick = function(){ printResult(r); };
   $("bDel").onclick = function(){ deleteCase(c, this, lang); };
 }
@@ -356,19 +357,23 @@ function deleteCase(c, b, lang){
     host.innerHTML = '<div class="msg ok">' + esc(tt("deleted", lang)) + "</div>"; drawMine();
   });
 }
-function signedLine(r){ return r.status === "signed" ? "✔ Radiologist: " + esc(r.radiologist) + " · Reg. no. " + esc(r.reg) + " · " + esc(new Date(r.signed_at).toLocaleString("en-IN")) : ""; }
+/* 27 Dec 2026 (Krish): patients see only the reading; no radiologist name or registration number (they stay in BAPU's records) */
+function signedLine(r){ return ""; }
 function discLine(r){ var l = r.plain_local ? (r.lang || "kn") : "en"; return esc(tt("disc", l)); }
 function resultHtml(r){
   /* 22 Dec (Krish): only the chosen language on screen; the PDF keeps English too, for a doctor */
   var l = r.lang || "kn", body = r.plain_local ? '<div class="kn">' + esc(r.plain_local) + '</div>' + (r.hospital ? '<div class="hosp">' + esc(tt("hosp", l)) + '</div>' : "")
     : '<div class="entext">' + esc(r.plain_en) + '</div>' + (r.hospital ? '<div class="hosp">' + esc(T.hosp.en) + '</div>' : "");
+  if (r.no_impression) body += '<p class="small">' + esc(tt("noImp", r.plain_local ? l : "en")) + '</p>';   /* 27 Dec (Krish) */
   return '<div class="card">' + body +
     (signedLine(r) ? '<p class="small">' + signedLine(r) + "</p>" : "") + '<p class="disc">' + discLine(r) + '</p></div>';
 }
 function printResult(r){
   $("print").innerHTML = '<p><b>TEST PAGE: made-up report, not for patients.</b></p><h1>BAPU · ಸ್ಕ್ಯಾನ್ ರಿಪೋರ್ಟ್ / Scan report reading</h1>' +
     '<p>Case ' + esc(r.case) + '</p>' + (r.plain_local ? '<div class="kn">' + esc(r.plain_local) + '</div>' + (r.hospital ? '<p class="hosp">' + esc(tt("hosp", r.lang)) + '</p>' : "") : "") +
+    (r.no_impression && r.plain_local ? '<p>' + esc(tt("noImp", r.lang)) + '</p>' : "") +
     '<h2>English</h2><div class="entext">' + esc(r.plain_en) + '</div>' + (r.hospital ? '<p class="hosp">' + esc(T.hosp.en) + '</p>' : "") +
+    (r.no_impression ? '<p>' + esc(T.noImp.en) + '</p>' : "") +
     (signedLine(r) ? '<p>' + signedLine(r) + '</p>' : "") + '<p class="disc">' + discLine(r) + '</p>';
   window.print();
 }
@@ -447,7 +452,7 @@ function openCase(code){
         "<h3>AI impression, written blind</h3><p class=\"small\">A separate reading saw only the findings, never the doctor's impression.</p>" +
         '<div class="warn" style="white-space:pre-wrap">' + (esc(String(d.ai_impression || "").replace(/\*\*/g, "")) || "Not made for this case.") + "</div>" +
         (d.impression_missing
-          ? '<h3 class="abn">No impression printed in this report</h3><p class="small">The AI impression above is the only one. Check it against the images.</p>'
+          ? '<h3 class="abn">No impression printed in this report</h3><p class="small">No AI impression is written when the report has none (Krish, 27 Dec 2026). The patient is told the report has no final opinion from the radiologist.</p>'
           : "<h3>Doctor's impression as printed</h3><p>" + esc(d.impression_as_written) + "</p>" +
             (d.agreement !== "none" ? '<p>Match: <span class="chip ' + (AG[d.agreement] || [""])[1] + '">' + esc((AG[d.agreement] || [d.agreement])[0]) + "</span> " + esc(d.agreement_reason) + "</p>" : "")) +
         ((d.measurements || []).length ? "<h3>Measurements as printed</h3>" + li(d.measurements) : "") +
