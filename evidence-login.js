@@ -75,7 +75,7 @@
   function paintBox(box, o, l){
     var st = cache[keyOf(o)] || {};
     var disc = (window.BAPU_RT && (window.BAPU_RT[l] || window.BAPU_RT.en).disc) || "AI can make mistakes.";
-    var h = '<p class="qhead">' + esc(st.ans ? "📚 AI based second opinion report" : t(l, "title")) + '</p>';   /* 27 Dec (Krish): answer heading in his words, English in every language */
+    var h = '<p class="qhead">' + esc(st.ans ? "📚 AI based second opinion report, backed by medical research" : t(l, "title")) + '</p>';   /* 27 Dec (Krish): answer heading in his words, English in every language */
     if (!st.ans && usedHere()){ box.innerHTML = h + '<p>' + esc(t(l, "used")) + '</p><p class="note">' + esc(t(l, "help")) + '</p>'; return; }
     if (!st.ans && !getS()) h += '<p class="note">' + esc(t(l, "welcome")) + ' ' + esc(t(l, "help")) + '</p>';
     if (st.full && !st.ans){
