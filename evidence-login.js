@@ -84,7 +84,7 @@
         if (st.busy) h += '<p class="action">' + esc(t(l, "preparing")) + '</p>';
       } else {
         h += '<p class="note">' + esc(t(l, "check")) + '</p><textarea data-evtext rows="12" style="width:100%;font:inherit;font-size:14px">' + esc(st.text) + '</textarea>' +
-          '<label class="consent" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-evok' + (st.ok ? " checked" : "") + '><span>' + esc(t(l, "consent2")) + '</span></label>' +
+          '<label class="consent" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-evok style="width:28px;height:28px;flex:none;margin-top:2px"' + (st.ok ? " checked" : "") + '><span>' + esc(t(l, "consent2")) + '</span></label>' +
           '<button type="button" class="go" data-ev="1"' + (st.busy ? " disabled" : "") + '>' + esc(t(l, "send2")) + '</button>';
         if (st.busy) h += '<p class="action">' + esc(t(l, "wait2")) + '</p>';
       }
@@ -102,7 +102,7 @@
         st.ans.sources.map(function(s){ return /^https:\/\//.test(s.url) ? '<li value="' + esc(s.n) + '"><a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.url.replace(/^https:\/\//, "").slice(0, 60)) + '</a></li>' : ""; }).join("") + '</ol>';
       h += '<p class="src">' + esc(disc) + '</p>';
     } else {
-      h += '<label class="consent" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-evok' + (st.ok ? " checked" : "") + '><span>' + esc(t(l, "consent")) + '</span></label>' +
+      h += '<label class="consent" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-evok style="width:28px;height:28px;flex:none;margin-top:2px"' + (st.ok ? " checked" : "") + '><span>' + esc(t(l, "consent")) + '</span></label>' +
         '<button type="button" class="go" data-ev="1"' + (st.busy ? " disabled" : "") + '>' + esc(t(l, "btn")) + '</button>';
       if (st.busy) h += '<p class="action">' + esc(t(l, "wait")) + '</p>';
       if (st.err) h += '<p class="action">' + esc(t(l, st.err)) + '</p>';
