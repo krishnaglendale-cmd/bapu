@@ -12,6 +12,12 @@ var READER_URL = window.BAPU_READER_URL !== undefined ? window.BAPU_READER_URL :
    If it fails or the day's limit is reached, the phone's own voice reads instead. Tests set BAPU_VOICE_URL. */
 var VOICE_URL = window.BAPU_VOICE_URL !== undefined ? window.BAPU_VOICE_URL : "https://cfrvjmbeqebqtfnchvqg.supabase.co/functions/v1/bapu-voice";
 var FREE = 10;   /* 22 Dec 2026 (Krish): at least 10 free readings per phone; the server keeps the real count */
+/* 1 Jan 2027 (Krish: "add it"): a private tester code gives THIS phone up to 25 readings in all (plain and Advanced), past the per-phone free limit, for Krish and his
+   testers. Opening BAPU with ?tester=CODE in the address saves it on the phone and cleans the address. The server checks
+   the code every time (a wrong code gets the normal limits); the daily caps stay for everyone. */
+(function(){ try { var m = /[?&]tester=([A-Za-z0-9_-]{6,64})/.exec(location.search); if (m) { localStorage.setItem("bapu-tester", m[1]);
+  history.replaceState(null, "", location.pathname + location.search.replace(/([?&])tester=[^&]*&?/, "$1").replace(/[?&]$/, "") + location.hash); } } catch(e){} })();
+var tester = function(){ try { return localStorage.getItem("bapu-tester") || ""; } catch(e){ return ""; } };
 var RT = window.BAPU_RT, $ = function(id){ return document.getElementById(id); };
 if (!RT || !$("tab-scan")) return;
 var demo = window.BAPU_READER_DEMO === true || /(^|[#&?])demo\b/.test(location.hash + location.search);
@@ -89,7 +95,7 @@ new MutationObserver(paint).observe(document.documentElement, {attributes:true, 
 /* ---- free readings: the server's count is the real one; this copy is for showing it ---- */
 function freeLeft(){ try { var v = localStorage.getItem("bapu-reader-left10"); return v == null ? FREE : Math.max(0, +v); } catch(e){ return FREE; } }
 function setFree(n){ try { localStorage.setItem("bapu-reader-left10", String(n)); } catch(e){} drawFree(); }
-function drawFree(){ var n = freeLeft(); $("rFree").textContent = n > 0 ? r("free").replace("{n}", n) : r("nofree"); }
+function drawFree(){ if (tester()) { $("rFree").textContent = "Tester phone: up to 25 readings with the tester code."; return; } var n = freeLeft(); $("rFree").textContent = n > 0 ? r("free").replace("{n}", n) : r("nofree"); }
 function deviceId(){
   try { var v = localStorage.getItem("bapu-reader-id"); if (v) return v;
     var a = new Uint8Array(18); crypto.getRandomValues(a);
@@ -190,13 +196,13 @@ $("rRead").onclick = function(){
   if (anyDark() && !darkOk){ darkOk = true; msg("dark"); nextStep(false); return point($("rThumbs")); }
   if (!READER_URL) return msg("off");
   if (navigator.onLine === false) return msg("offline");
-  if (freeLeft() <= 0) return msg("nofree");
+  if (freeLeft() <= 0 && !tester()) return msg("nofree");
   stopVoice(); busy = true; msg("reading2"); $("rRead").disabled = true; nextStep(false);
   /* 18 Dec 2026 (Krish's yes): Kavitha says the waiting line now and starts reading as soon as the first lines arrive. */
   RVoice.prime(); autoVoice = true; RVoice.waitLine(r("reading2"), lang());
   var ac = typeof AbortController === "function" ? new AbortController() : null, timer = setTimeout(function(){ ac && ac.abort(); }, 150000);
   fetch(READER_URL, { method:"POST", headers:{"content-type":"application/json"}, signal: ac && ac.signal,
-    body: JSON.stringify((lastPhotos = photos.map(function(p){ return {type:p.type, data:p.data}; }), { consent:true, device:deviceId(), kind:kind, lang:lang(), images:photos.map(function(p){ return {type:p.type, data:p.data}; }), stream:true })) })
+    body: JSON.stringify((lastPhotos = photos.map(function(p){ return {type:p.type, data:p.data}; }), { consent:true, device:deviceId(), kind:kind, lang:lang(), images:photos.map(function(p){ return {type:p.type, data:p.data}; }), stream:true, tester:tester() || undefined })) })
   .then(function(res){
     /* 17 Dec 2026: the reading comes line by line and is shown as it arrives (older servers send it all at once). */
     var ct = (res.headers && res.headers.get("content-type")) || "";

@@ -54,7 +54,8 @@
   /* a fresh sign-in token; refreshes when it is about to run out */
   function dev(){ try { return localStorage.getItem("bapu-reader-id") || ""; } catch(e){ return ""; } }
   var USED = "bapu_amr_used";   /* 27 Dec: one free use per phone (the server counts too) */
-  function usedHere(){ try { return !getS() && localStorage.getItem(USED) === "1"; } catch(e){ return false; } }
+  function tester(){ try { return localStorage.getItem("bapu-tester") || ""; } catch(e){ return ""; } }   /* 1 Jan 2027: tester phone, the server checks the code */
+  function usedHere(){ try { return !getS() && !tester() && localStorage.getItem(USED) === "1"; } catch(e){ return false; } }
   function markUsed(){ try { if (!getS()) localStorage.setItem(USED, "1"); } catch(e){} }
   function token(){
     var s = getS(); if (!s) return Promise.resolve(null);
@@ -116,7 +117,7 @@
     var st = cache[keyOf(o)]; if (st.busy) return;
     st.busy = true; st.err = null; paintBox(box, o, l);
     token().then(function(tk){
-      return post({ action: "prepare", kind: o.kind, images: st.photos, device: dev() }, tk).then(function(j){
+      return post({ action: "prepare", kind: o.kind, images: st.photos, device: dev(), tester: tester() || undefined }, tk).then(function(j){
         st.busy = false; if (j.code === "ok" && j.text) st.text = j.text; else { if (j.code === "signin") setS(null); if (j.code === "used") markUsed(); st.err = { slow: "slow", busy: "busy", signin: "signin", ended: "ended", used: "used" }[j.code] || "fail"; } });
     }).catch(function(){ st.busy = false; st.err = "fail"; })
       .then(function(){ var b2 = document.getElementById("rEvidence"); if (b2) paintBox(b2, o, l); });
@@ -129,7 +130,7 @@
     st.busy = true; st.err = null; st.ok = true; paintBox(box, o, l);
     var body = st.full ? { consent: "emd-dpdp-v2", lang: l, report_text: String(st.text || ""), result: { kind: o.kind } } : { consent: "emd-dpdp-v1", lang: l, result: { kind: o.kind, items: (o.items || []).filter(function(i){ return OUT.indexOf(i.flag) >= 0; }).map(function(i){ return { name: i.name, value: i.value, range: i.range, flag: i.flag }; }), imaging_terms: o.imaging_terms || [] } };
     token().then(function(tk){
-      body.device = dev();
+      body.device = dev(); if (tester()) body.tester = tester();
       return post(body, tk).then(function(j){ st.busy = false; if (j.code === "ok"){ st.ans = j; markUsed(); } else { if (j.code === "signin") setS(null); if (j.code === "used") markUsed(); st.err = { nocredit: "nocredit", slow: "slow", busy: "busy", signin: "signin", ended: "ended", used: "used" }[j.code] || "fail"; } });
     }).catch(function(){ st.busy = false; st.err = "fail"; })
       .then(function(){ var b2 = document.getElementById("rEvidence"); if (b2) paintBox(b2, o, l); });
