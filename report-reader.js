@@ -332,6 +332,9 @@ function draw(o, live){
   if (cmpOn) h += '<div class="card" id="rCmp"></div>';
   /* 25 Dec 2026 (Krish, PDF TEST COPY): save the reading as a PDF on the phone, the way the scan reader does: the phone's
      own print screen has "Save as PDF". Only the reading box goes into the PDF. Nothing is sent anywhere. */
+  /* 1 Jan 2027 (Krish: "We have to tell the patients how to do it"): one Share button that opens the phone's own share
+     screen (WhatsApp and others) with the reading as text. Save as PDF below stays as it was. */
+  if (!live) h += '<button type="button" class="go" id="rShare">' + esc(rp("share")) + '</button><p class="note">' + esc(rp("shareHint")) + '</p>';
   if (!live) h += '<button type="button" class="go" id="rPdf">' + esc(rp("savePdf")) + '</button><p class="note">' + esc(rp("pdfHint")) + '</p>';
   if (!live) h += '<button type="button" class="go" id="rAgain">' + esc(r("again")) + '</button>';
   $("rOut").innerHTML = h;
@@ -339,6 +342,7 @@ function draw(o, live){
   $("rListen").onclick = function(){ if (talking) return stopVoice(); readAloud(last, streaming); };
   if (!live) voiceFeed(o, true); // a voice already running from the line-by-line reading carries on to the end
   if (live) return;
+  $("rShare").onclick = function(){ shareReading(o); };
   $("rPdf").onclick = function(){ printReading(o); };
   $("rAgain").onclick = function(){ lastPhotos = []; cmpKept = false; stopVoice(); last = null; lastMsg = ""; photos = []; $("rOut").innerHTML = ""; paint(); pane.scrollIntoView(); };
   [].forEach.call($("rOut").querySelectorAll(".rfind"), function(b){
@@ -349,15 +353,43 @@ function draw(o, live){
 }
 /* ---- Save as PDF (25 Dec 2026, TEST COPY) ---- */
 var RP = {
-  en:{savePdf:"📄 Save as PDF", pdfHint:"On the next screen, choose \"Save as PDF\". The PDF stays on this phone.", made:"Made on this phone by BAPU"},
-  kn:{savePdf:"📄 PDF ಆಗಿ ಸೇವ್ ಮಾಡಿ", pdfHint:"ಮುಂದಿನ screen ನಲ್ಲಿ \"Save as PDF\" ಆರಿಸಿ. PDF ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತೆ.", made:"BAPU ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾಡಿದ್ದು"},
-  hi:{savePdf:"📄 PDF में सेव करें", pdfHint:"अगली screen पर \"Save as PDF\" चुनें। PDF इसी फोन में रहेगी।", made:"BAPU ने इस फोन पर बनाया"},
-  ta:{savePdf:"📄 PDF ஆக சேமிக்கவும்", pdfHint:"அடுத்த screen-இல் \"Save as PDF\" தேர்ந்தெடுங்கள். PDF இந்த phone-இலேயே இருக்கும்.", made:"BAPU இந்த phone-இல் உருவாக்கியது"},
-  te:{savePdf:"📄 PDF గా సేవ్ చేయండి", pdfHint:"తర్వాతి screen లో \"Save as PDF\" ఎంచుకోండి. PDF ఈ phone లోనే ఉంటుంది.", made:"BAPU ఈ phone లో తయారు చేసింది"},
-  ml:{savePdf:"📄 PDF ആയി സേവ് ചെയ്യൂ", pdfHint:"അടുത്ത screen-ൽ \"Save as PDF\" തിരഞ്ഞെടുക്കൂ. PDF ഈ phone-ൽ തന്നെ ഇരിക്കും.", made:"BAPU ഈ phone-ൽ ഉണ്ടാക്കിയത്"},
-  mr:{savePdf:"📄 PDF म्हणून सेव्ह करा", pdfHint:"पुढच्या screen वर \"Save as PDF\" निवडा. PDF याच फोनवर राहील.", made:"BAPU ने या फोनवर बनवले"}
+  en:{share:"📤 Share (WhatsApp)", shareHint:"Sends the reading as text to WhatsApp or any other app you choose.", copied:"Copied. Open WhatsApp and paste it.", savePdf:"📄 Save as PDF", pdfHint:"On the next screen, choose \"Save as PDF\". The PDF stays on this phone.", made:"Made on this phone by BAPU"},
+  kn:{share:"📤 ಶೇರ್ ಮಾಡಿ (WhatsApp)", shareHint:"Reading ಅನ್ನು WhatsApp ಅಥವಾ ನೀವು ಆರಿಸೋ app ಗೆ text ಆಗಿ ಕಳುಹಿಸುತ್ತೆ.", copied:"Copy ಆಯ್ತು. WhatsApp ಓಪನ್ ಮಾಡಿ paste ಮಾಡಿ.", savePdf:"📄 PDF ಆಗಿ ಸೇವ್ ಮಾಡಿ", pdfHint:"ಮುಂದಿನ screen ನಲ್ಲಿ \"Save as PDF\" ಆರಿಸಿ. PDF ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತೆ.", made:"BAPU ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾಡಿದ್ದು"},
+  hi:{share:"📤 शेयर करें (WhatsApp)", shareHint:"Reading को WhatsApp या आपकी चुनी किसी भी app में text के रूप में भेजता है।", copied:"Copy हो गया। WhatsApp खोलकर paste करें।", savePdf:"📄 PDF में सेव करें", pdfHint:"अगली screen पर \"Save as PDF\" चुनें। PDF इसी फोन में रहेगी।", made:"BAPU ने इस फोन पर बनाया"},
+  ta:{share:"📤 Share செய்யுங்கள் (WhatsApp)", shareHint:"Reading-ஐ WhatsApp அல்லது நீங்கள் தேர்ந்தெடுக்கும் app-க்கு text ஆக அனுப்பும்.", copied:"Copy ஆனது. WhatsApp திறந்து paste செய்யுங்கள்.", savePdf:"📄 PDF ஆக சேமிக்கவும்", pdfHint:"அடுத்த screen-இல் \"Save as PDF\" தேர்ந்தெடுங்கள். PDF இந்த phone-இலேயே இருக்கும்.", made:"BAPU இந்த phone-இல் உருவாக்கியது"},
+  te:{share:"📤 Share చేయండి (WhatsApp)", shareHint:"Reading ను WhatsApp లేదా మీరు ఎంచుకునే app కి text గా పంపుతుంది.", copied:"Copy అయింది. WhatsApp తెరిచి paste చేయండి.", savePdf:"📄 PDF గా సేవ్ చేయండి", pdfHint:"తర్వాతి screen లో \"Save as PDF\" ఎంచుకోండి. PDF ఈ phone లోనే ఉంటుంది.", made:"BAPU ఈ phone లో తయారు చేసింది"},
+  ml:{share:"📤 Share ചെയ്യൂ (WhatsApp)", shareHint:"Reading WhatsApp-ലേക്കോ നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന app-ലേക്കോ text ആയി അയയ്ക്കും.", copied:"Copy ആയി. WhatsApp തുറന്ന് paste ചെയ്യൂ.", savePdf:"📄 PDF ആയി സേവ് ചെയ്യൂ", pdfHint:"അടുത്ത screen-ൽ \"Save as PDF\" തിരഞ്ഞെടുക്കൂ. PDF ഈ phone-ൽ തന്നെ ഇരിക്കും.", made:"BAPU ഈ phone-ൽ ഉണ്ടാക്കിയത്"},
+  mr:{share:"📤 शेअर करा (WhatsApp)", shareHint:"Reading WhatsApp किंवा तुम्ही निवडलेल्या app मध्ये text म्हणून पाठवते.", copied:"Copy झाले. WhatsApp उघडून paste करा.", savePdf:"📄 PDF म्हणून सेव्ह करा", pdfHint:"पुढच्या screen वर \"Save as PDF\" निवडा. PDF याच फोनवर राहील.", made:"BAPU ने या फोनवर बनवले"}
 };
 function rp(k){ return (RP[lang()] || RP.en)[k] || RP.en[k]; }
+/* 1 Jan 2027: the reading (and the Advanced report, if one came back) as plain text for the phone's share screen.
+   Only what is already on the screen goes in; the reading never shows a person's name. Nothing is sent by BAPU itself. */
+function shareText(o){
+  var out = $("rOut"), box = out && out.querySelector(".card"); if (!box) return "";
+  var c = box.cloneNode(true);
+  [].forEach.call(c.querySelectorAll("button,audio,script,style"), function(b){ b.remove(); });
+  var d = new Date(), dd = ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear();
+  var kn = { rx: "kRx", blood: "kBlood", xray: "kXray", strip: "kStrip" }[o.kind || kind];
+  var hosp = out.querySelector(".result.hosp");
+  var t = "BAPU · " + (kn ? r(kn) : r("tab")) + " · " + dd + "\n\n" + (hosp ? hosp.innerText.trim() + "\n\n" : "") + c.innerText.replace(/\n{3,}/g, "\n\n").trim();
+  var ev = document.getElementById("rEvidence"), ans = ev && ev.querySelector('div[style*="pre-wrap"]');
+  if (ans){
+    var head = ev.querySelector(".qhead");
+    t += "\n\n" + (head ? head.innerText.trim() : "") + "\n" + ans.innerText.trim();
+    var links = [].map.call(ev.querySelectorAll("ol a[href^='https://']"), function(a, i){ return (i + 1) + ". " + a.href; });
+    if (links.length) t += "\n" + links.join("\n");
+  }
+  return t + "\n\nbapu.info";
+}
+function shareReading(o){
+  var t = shareText(o); if (!t) return;
+  var title = "BAPU";
+  if (navigator.share) { navigator.share({ title: title, text: t }).catch(function(){}); return; }
+  /* No share screen on this browser: copy the text, and also save it as a small text file. */
+  var done = function(){ var n = document.createElement("p"); n.className = "note"; n.textContent = rp("copied"); var b = $("rShare"); if (b && !b.nextSibling.isSameNode(n)) b.parentNode.insertBefore(n, b.nextSibling); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){}); } catch(e){}
+  try { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/plain;charset=utf-8" })); a.download = "BAPU-reading.txt"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000); } catch(e){}
+}
 function printReading(o){
   var out = $("rOut"), box = out.querySelector(".card"); if (!box) return;
   var hosp = out.querySelector(".result.hosp");
